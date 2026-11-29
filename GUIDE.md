@@ -38,7 +38,7 @@ If the digits settle, the program gets the finished number and carries on. If th
 instead. If it can't tell, it says so.
 
 **Try it in your browser:** [connabyss.github.io/past-forever](https://connabyss.github.io/past-forever/). No install, works on a phone.
-New here? Take the [Wonders tour](https://connabyss.github.io/past-forever/#wonders): 7 surprises, one tap each.
+New here? Try the [7 puzzle cards](https://connabyss.github.io/past-forever/#wonders): guess how each loop ends, then run it.
 
 ## Four lines
 

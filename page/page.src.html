@@ -1,200 +1,225 @@
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-/* layout: one column, a strip of examples, the program, one big Run button, answers below */
+/* the look: the Past Forever machine on a desk. A photo of the machine up top (the same render as the profile banner),
+   puzzle cards on paper, the machine's dark keys and orange RUN key, answers on number wheels with three lamps */
 :root{
   color-scheme:dark;
-  --bg:#0b0e14; --panel:#111620; --line:#1f2733; --ink:#e6edf3; --soft:#8b95a3; --dim:#5c6673;
-  --gold:#f2c14e; --blue:#7aa2f7; --bad:#f7768e; --ok:#4ade80;
-  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
-  --sans:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;
+  --wood:#1c1410; --ink:#efe8d8; --soft:#c9bfad; --dim:#9a8f7e;
+  --plastic:#d8cfbb; --plastic2:#c6bba4; --pink:#2b2722; --pdim:#5f574b;
+  --paper:#f2ecdd; --pen:#2a2833; --red:#b5482f;
+  --amber:#ffb35c; --orange:#e0623a; --key:#3a3836; --win:#161514;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --sans:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
+  --cond:"IBM Plex Sans Condensed","Arial Narrow",ui-sans-serif,sans-serif;
 }
-html,body{background:var(--bg)}
-body{color:var(--ink);font-family:var(--sans);font-size:16px;padding-block:22px 48px;
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
-h1{font:600 26px/1.1 var(--sans);margin:0;letter-spacing:-.01em}
-.hero{min-height:min(56vh,480px);display:flex;flex-direction:column;justify-content:center;gap:28px;padding:0 0 12px}
-body{background-image:radial-gradient(ellipse 90% 50% at 25% 18%,rgba(242,193,78,.07),transparent 70%);background-repeat:no-repeat}
-.hero h1{font-size:44px;letter-spacing:-.02em}
-.hero.busy{min-height:0}
-.hero .sub{font-size:16px;margin-top:10px;max-width:34ch}
-h1 span{color:var(--gold)}
-.sub{color:var(--soft);font-size:15px;line-height:1.45;margin:6px 0 0;max-width:60ch}
-.label{font:600 12px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
-.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
-.chip{flex:none;font:500 14px var(--sans);color:var(--ink);background:var(--panel);border:1px solid var(--line);
-  border-radius:999px;padding:9px 14px;cursor:pointer}
-.chip[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
-.chip:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.edit{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px}
-textarea{display:block;width:100%;box-sizing:border-box;min-height:190px;resize:vertical;background:transparent;border:0;
-  color:var(--ink);font:400 16px/1.6 var(--mono);padding:14px 16px;tab-size:4;white-space:pre;overflow:auto}
-.keys{display:flex;gap:8px;flex-wrap:wrap;padding:0 12px 12px}
-.key{font:600 15px var(--mono);color:var(--blue);background:transparent;border:1px solid var(--line);border-radius:8px;
-  padding:7px 12px;cursor:pointer}
-.run{font:600 17px var(--sans);color:#14110a;background:var(--gold);border:0;border-radius:12px;padding:15px;cursor:pointer}
-.run:active{transform:translateY(1px)}
-.run.stop{background:transparent;color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}
-.out{display:flex;flex-direction:column;gap:8px;min-height:60px}
-.row{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 14px;min-width:0}
-.ans{display:flex;gap:10px;align-items:baseline;justify-content:space-between}
-.val{font:600 17px/1.5 var(--mono);color:var(--gold);overflow-wrap:anywhere;min-width:0}
-.row.dim .val{color:var(--soft)}
-.row.bad .val{color:var(--bad)}
+html,body{background:var(--wood)}
+body{color:var(--ink);font:16px/1.5 var(--sans);background:var(--wood) url(wood.jpg) center top/1400px auto repeat-y}
+button{font-family:inherit}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:22px;padding:0 max(16px,env(safe-area-inset-right,0px)) 56px max(16px,env(safe-area-inset-left,0px));box-sizing:border-box}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+/* the photo of the machine, with the name over the empty desk on its left */
+.top{position:relative;height:min(33.3vw,560px);min-height:360px;overflow:hidden;margin-bottom:28px;box-shadow:0 18px 36px rgba(0,0,0,.5)}
+.top img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 50%}
+.top:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(15,9,6,.72) 0,rgba(15,9,6,.45) 35%,rgba(15,9,6,0) 56%)}
+.title{position:relative;z-index:1;max-width:980px;height:100%;margin:0 auto;padding:0 24px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center}
+.title>*{max-width:430px}
+h1{font:700 52px/1 var(--cond);letter-spacing:.01em;text-transform:uppercase;margin:0 0 14px;color:#f3ecdb;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.lead{font-size:20px;line-height:1.4;margin:0 0 12px;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.lead b{color:#ffd9a8;font-weight:600}
+.sub{color:var(--soft);font-size:15px;margin:0;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+/* the desk: the card on the left, the machine's answer on the right */
+.deck{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:start}
+.deck>[hidden],[hidden]{display:none!important}
+/* a puzzle card: lined paper with a red rule */
+.card{position:relative;color:var(--pink);background:var(--paper) url(paper.jpg) center/420px;padding:20px 24px 22px;
+  background-image:url(paper.jpg),repeating-linear-gradient(transparent 0 31px,rgba(110,130,165,.26) 31px 32px);background-blend-mode:multiply;
+  box-shadow:0 16px 28px rgba(0,0,0,.55),0 2px 3px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:14px}
+.card .count{display:flex;justify-content:space-between;align-items:baseline;font:600 12px var(--mono);letter-spacing:.06em;color:#857b6a;border-bottom:1.5px solid rgba(181,72,47,.55);padding-bottom:6px;text-transform:uppercase}
+.card .count span{color:var(--red)}
+.card .q{font:600 22px/1.32 var(--sans);margin:0}
+.card pre{font:500 16px/32px var(--mono);margin:0;color:var(--pen);white-space:pre-wrap;overflow-wrap:anywhere}
+.card .reveal{font-size:16px;line-height:1.55;margin:0;padding-left:12px;border-left:3px solid var(--red)}
+.card .reveal a,.card a{color:#7a2e1c}
+.card .tscore,.card .hint{font-size:15px;color:#6a604f;margin:0}
+.card .val{display:block;font:600 18px var(--mono);margin-top:4px;color:var(--pen)}
+.card .why{color:#6a604f}
+/* the machine's keys */
+.k,.guess button,.tour .nav button,.card .show,.card .share,.card .tcode button,.run,.chip,.key,.open{
+  font:600 14px var(--cond);letter-spacing:.07em;text-transform:uppercase;color:#ece6da;border:0;cursor:pointer;border-radius:4px;
+  background:linear-gradient(#4b4845,#2e2c2a);padding:11px 16px 13px;text-align:left;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.17),inset 0 -3px 0 rgba(0,0,0,.45),0 3px 0 #1b1a19,0 5px 8px rgba(0,0,0,.4)}
+.k:active,.guess button:active:not(:disabled),.tour .nav button:active,.run:active,.chip:active,.key:active,.open:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 1px 0 #1b1a19,0 2px 3px rgba(0,0,0,.4)}
+.card .show,.run{background:linear-gradient(#ea7650,#c7502c);color:#fff4ec;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -3px 0 rgba(0,0,0,.3),0 3px 0 #7c2e18,0 5px 8px rgba(0,0,0,.4)}
+.guess{display:flex;flex-wrap:wrap;gap:10px}
+.guess button{font-size:15px}
+.guess button:disabled{cursor:default;color:#9d978d}
+/* after a guess: the key you pressed stays down, the right one gets a lit lamp */
+.guess button.picked{transform:translateY(2px);box-shadow:inset 0 2px 4px rgba(0,0,0,.6),0 1px 0 #1b1a19}
+.guess button.right{color:#ffe2bf}
+.guess button.right:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:1px;
+  background:radial-gradient(circle at 40% 35%,#fff1d6,#ff9a5a 45%,#d4492a);box-shadow:0 0 8px 2px rgba(255,140,80,.6)}
+.card .show{align-self:flex-start;font-size:15px}
+.card .share,.card .tcode button{align-self:flex-start;background:none;box-shadow:none;color:#7a2e1c;padding:2px 0;text-decoration:underline;text-underline-offset:3px;letter-spacing:.04em}
+.card .share{overflow-wrap:anywhere}
+.tour .nav{display:flex;gap:10px;justify-content:space-between;margin-top:4px}
+.tour .nav button:disabled{opacity:.4;cursor:default}
+.card .x{font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#7a2e1c;background:none;border:0;padding:0;cursor:pointer}
+/* the machine's answer panel: beige plastic, a dark window of number wheels, three lamps */
+.panel{color:var(--pink);background:linear-gradient(#ddd4c1,#c9bea8);padding:16px 18px 18px;border-radius:6px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,0,0,.15),0 16px 28px rgba(0,0,0,.5);min-width:0}
+.plate{font:600 12px var(--cond);letter-spacing:.14em;text-transform:uppercase;color:var(--pdim)}
+.plate .time{letter-spacing:.04em;text-transform:none;font-weight:500}
+.lamps{display:flex;gap:12px;margin:14px 0 4px}
+.lamp{flex:1;text-align:center;font:600 11px/1.25 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--pdim)}
+.lamp i{display:block;width:28px;height:28px;margin:0 auto 6px;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,#8a3a2a,#3d140d 70%);box-shadow:0 0 0 4px #b8b1a3,0 0 0 5px #8b857a,inset 0 2px 4px rgba(0,0,0,.6)}
+.lamp.on{color:var(--pink)}
+.lamp.on i{background:radial-gradient(circle at 45% 40%,#fff1d6,#ff9a5a 35%,#d4492a 75%);box-shadow:0 0 0 4px #b8b1a3,0 0 0 5px #8b857a,0 0 18px 6px rgba(255,140,80,.45)}
+.idle .note{font-size:15px;color:var(--pdim);margin:10px 0 0}
+.out{display:flex;flex-direction:column;gap:10px;margin-top:10px;min-height:40px}
+.row{min-width:0}
+.ans{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.val{font:600 17px/1.5 var(--mono);color:var(--pink);overflow-wrap:anywhere;min-width:0}
+/* number wheels: one per digit, an orange tab under each digit that is locked for good */
+.iw{margin-top:8px}
+.wheels{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:stretch;padding:7px 8px 9px;background:linear-gradient(#141312,#2b2a28 45%,#121110);border-radius:3px;
+  box-shadow:inset 0 3px 6px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.5);row-gap:6px;flex:1;min-width:0}
+.wheels .w{width:1.1em;text-align:center;font:600 19px/1.45 var(--mono);color:#f2eee6;margin:0 1px;
+  background:linear-gradient(#222 0,#3c3b38 25%,#4a4844 50%,#3c3b38 75%,#1d1d1c 100%);border-bottom:3px solid var(--orange)}
+.wheels .w.blank{border-bottom-color:#2f2e2c}
+.wheels .dots{color:#8d877d;font:600 19px/1.45 var(--mono);padding-right:2px}
+.wnum{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.wnum .wheels{align-self:stretch}
+.rest{color:var(--pdim);font:500 14px/1.45 var(--mono);white-space:pre-wrap}
+.row.dim .val{color:var(--pdim)}
+.row.bad .val{color:#9c2f1c}
 .sing{display:flex;gap:18px;margin-top:6px}
 .sing a{text-decoration:none}
-.whyb{flex:none;font:500 13px var(--sans);color:var(--blue);background:transparent;border:0;padding:4px 2px;cursor:pointer}
-.why{color:var(--soft);font-size:14.5px;line-height:1.5;margin:8px 0 2px}
-.gloss{margin-top:12px}
-.plain div+div{margin-top:2px}
-.empty{color:var(--dim);font-size:15px}
-.time{color:var(--dim);font-size:13px}
-details{border-top:1px solid var(--line);padding-top:14px;color:var(--soft);font-size:15px;line-height:1.55}
-summary{cursor:pointer;color:var(--ink);font-weight:600}
-details code{font-family:var(--mono);color:var(--ink);font-size:14px}
-/* hunt map */
-.hunt .head{font:600 15px/1.45 var(--mono);color:var(--ink)}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0}
-.lg{display:flex;align-items:center;gap:6px;font:500 14px var(--sans);color:var(--soft)}
-.lg i{width:12px;height:12px;border-radius:3px;flex:none}
-.lg b{font-weight:600;color:var(--ink)}
-.grid{display:grid;gap:3px}
-.sq{aspect-ratio:1;border:0;border-radius:3px;padding:0;cursor:pointer;min-width:0}
-.sq[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:1px}
-.cols{display:grid;gap:3px;margin-top:4px}
-.cols span{font:400 11px var(--mono);color:var(--dim);text-align:center}
-.pickd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px;font:500 15px var(--mono);color:var(--ink)}
-.open{font:600 14px var(--sans);color:var(--blue);background:transparent;border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
+.whyb{flex:none;font:600 13px var(--cond);letter-spacing:.06em;text-transform:uppercase;color:#7a2e1c;background:transparent;border:0;padding:4px 2px;cursor:pointer}
+.why{color:#4d463c;font-size:14.5px;line-height:1.5;margin:8px 0 2px}
+.empty{color:var(--pdim);font-size:15px}
+.report,.copyl{font:500 14px var(--sans);color:#7a2e1c;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:2px 0;cursor:pointer;align-self:flex-start;text-align:left;overflow-wrap:anywhere}
+.panel details{border-top:1px solid rgba(60,50,40,.25);padding-top:10px;margin-top:6px;color:#4d463c}
+details{font-size:15px;line-height:1.55}
+summary{cursor:pointer;font-weight:600}
+details code{font-family:var(--mono);font-size:14px}
 details ul{padding-left:18px;margin:10px 0 0;display:flex;flex-direction:column;gap:6px}
-/* live first screen: 5 squared forever */
-.live{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
-.live>*{min-width:0}   /* a long line of digits must never widen the box: on a small phone that made the page jump */
-@media (max-width:360px){.steps{font-size:13px}}
-@media (min-width:640px){.live{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
-.live .cap{font:600 15px var(--sans);color:var(--ink);margin:0 0 8px}
-.steps{font:400 15px/1.55 var(--mono);color:var(--soft);height:calc(1.55em * 8 + 4px);overflow:hidden}
-.steps div{white-space:nowrap;overflow:hidden;text-overflow:clip}
-.steps b{color:var(--gold);font-weight:600}
-.steps .lim{color:var(--ink);margin-top:4px}
-.three{display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.45;color:var(--soft);margin:0;padding:0;list-style:none}
-.three strong{color:var(--ink);font-weight:600}
-.three .g{color:var(--gold)}
-.report{font:500 14px var(--sans);color:var(--blue);text-decoration:none;align-self:flex-start;padding:4px 2px}
-.report:hover{text-decoration:underline}
-/* wonders tour */
-.start{display:flex;flex-direction:column;gap:12px}
-.tourb{font:600 19px var(--sans);color:#14110a;background:var(--gold);border:0;border-radius:14px;padding:18px 20px;cursor:pointer;width:100%;max-width:420px;box-shadow:0 0 32px rgba(242,193,78,.18)}
-.tourb:active{transform:translateY(1px)}
-.hint{color:var(--soft);font-size:15px;margin:0}
-.kbd-hint{margin:10px 2px 0}
+/* hunt map */
+.hunt .head{font:600 15px/1.45 var(--mono)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0}
+.lg{display:flex;align-items:center;gap:6px;font:500 14px var(--sans);color:#4d463c}
+.lg i{width:12px;height:12px;border-radius:2px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.lg b{font-weight:600;color:var(--pink)}
+.grid{display:grid;gap:3px;background:#1d1b19;padding:4px;border-radius:3px}
+.sq{aspect-ratio:1;border:0;border-radius:1px;padding:0;cursor:pointer;min-width:0}
+.sq[aria-pressed="true"]{outline:2px solid #fff4e0;outline-offset:1px}
+.cols{display:grid;gap:3px;margin-top:4px;padding:0 4px}
+.cols span{font:400 11px var(--mono);color:var(--pdim);text-align:center}
+.pickd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px;font:500 15px var(--mono)}
+.open{font-size:13px;padding:8px 12px 10px}
+/* links to everything else */
+.more{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.more>*{display:block;color:var(--ink);text-decoration:none;border:0;border-top:2px solid rgba(239,232,216,.35);background:none;padding:10px 0 0;font:15px/1.4 var(--sans);text-align:left;cursor:pointer}
+.more>* b{display:block;font:600 13px var(--cond);letter-spacing:.1em;text-transform:uppercase;color:#f0b48f;margin-bottom:2px}
+.more>*:hover b{color:#ffd2b0}
+/* write your own: a dark screen set in the beige panel, the machine's keys, the orange RUN key */
+.own{display:flex;flex-direction:column;gap:14px}
+.own .plate{font-size:13px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:thin}
+.chip{flex:none;font-size:13px;padding:9px 12px 11px}
+.chip[aria-pressed="true"]{color:#ffd2a6;background:linear-gradient(#5a4a3e,#3a2f28)}
+.edit{background:var(--win);border-radius:4px;box-shadow:inset 0 3px 8px rgba(0,0,0,.85),0 1px 0 rgba(255,255,255,.5)}
+textarea{display:block;width:100%;box-sizing:border-box;min-height:190px;resize:vertical;background:transparent;border:0;
+  color:#f0e9da;caret-color:var(--amber);font:400 16px/1.6 var(--mono);padding:14px 16px;tab-size:4;white-space:pre;overflow:auto}
+.keys{display:flex;gap:8px;flex-wrap:wrap;padding:0 12px 12px}
+.key{font:600 15px var(--mono);text-transform:none;letter-spacing:0;padding:6px 12px 8px}
+.run{font-size:17px;letter-spacing:.14em;text-align:center;padding:14px}
+.run.stop{background:linear-gradient(#4b4845,#2e2c2a);color:#ffd2a6;box-shadow:inset 0 1px 0 rgba(255,255,255,.17),inset 0 -3px 0 rgba(0,0,0,.45),0 3px 0 #1b1a19}
+.hint{font-size:15px;margin:0}
+.own .hint,.own details{color:#4d463c}
+.kbd-hint{margin:-4px 2px 0}
 @media (pointer:coarse){.kbd-hint{display:none}}
-.hook{font:600 25px/1.25 var(--sans);color:var(--ink);margin:16px 0 0;max-width:22ch}
-.ownb{font:600 15px var(--sans);color:var(--blue);background:transparent;border:1px solid var(--line);border-radius:10px;padding:11px 14px;cursor:pointer;align-self:flex-start;margin-top:6px}
-.ownb[hidden],.own[hidden],#answers[hidden]{display:none}
-.own{display:flex;flex-direction:column;gap:16px}
-details .live{margin-top:12px}
-.tour{background:var(--panel);border:1px solid var(--gold);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
-.tour[hidden]{display:none}
-.tour .count{font:600 12px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);display:flex;justify-content:space-between;align-items:center}
-.tour .q{font:600 19px/1.35 var(--sans);color:var(--ink);margin:0}
-.tour .show{font:600 16px var(--sans);color:#14110a;background:var(--gold);border:0;border-radius:10px;padding:12px 16px;cursor:pointer;align-self:flex-start}
-.tour .reveal{color:var(--ink);font-size:15.5px;line-height:1.5;margin:0;border-left:3px solid var(--gold);padding-left:12px}
-.tour .reveal[hidden]{display:none}
-.tour .reveal a{color:var(--blue)}
-.tour .nav{display:flex;gap:8px;justify-content:space-between}
-.tour .nav button,.tour .x{font:600 14px var(--sans);color:var(--blue);background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer}
-.tour .nav button:disabled{opacity:.35;cursor:default}
-.tour .x{border:0;padding:4px 6px;color:var(--soft)}
-.tour .share{font:600 14px var(--sans);color:var(--gold);background:transparent;border:1px solid var(--gold);border-radius:8px;padding:8px 14px;cursor:pointer;align-self:flex-start}
-.tour .share[hidden]{display:none}
-.tour .share{overflow-wrap:anywhere;text-align:left}
-.tcode[hidden]{display:none}
-.tcode pre{margin:6px 0 0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:400 14px/1.6 var(--mono);color:var(--ink);white-space:pre;overflow-x:auto}
-/* guesses: tap one before the answer shows (the tour and today's loop) */
-.guess{display:flex;flex-wrap:wrap;gap:8px}
-.guess[hidden]{display:none}
-.guess button{font:600 15px var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 14px;cursor:pointer;text-align:left}
-.guess button:disabled{cursor:default;opacity:.55}
-.guess button.picked{opacity:1;border-color:var(--bad);color:var(--bad)}
-.guess button.right{opacity:1;border-color:var(--ok);color:var(--ok)}
-.tscore{color:var(--soft);font-size:15px;margin:0}
-.tscore[hidden],.dout[hidden],#dedit[hidden]{display:none}
-.start button.report{background:transparent;border:0;cursor:pointer;text-align:left}
-.dout .val{display:block;margin-top:2px}
-.copyl{font:500 14px var(--sans);color:var(--blue);background:transparent;border:0;padding:4px 2px;cursor:pointer;align-self:flex-start;text-align:left;overflow-wrap:anywhere}
-.tcode button{font:600 14px var(--sans);color:var(--blue);background:transparent;border:0;padding:8px 0 0;cursor:pointer;text-align:left}
+/* how does it know: x = 5 squared forever, with the digits that can never change again lit up */
+.how{color:var(--soft);border-top:2px solid rgba(239,232,216,.35);padding-top:12px}
+.how summary{color:var(--ink)}
+.live{margin-top:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.live>*{min-width:0}   /* a long line of digits must never widen the box: on a small phone that made the page jump */
+@media (min-width:640px){.live{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.live .cap{font:600 12px var(--cond);letter-spacing:.14em;text-transform:uppercase;color:var(--pdim);margin:0 0 8px}
+.steps{font:400 15px/1.55 var(--mono);color:#8d877d;height:calc(1.55em * 8 + 4px);overflow:hidden;background:var(--win);border-radius:3px;padding:8px 12px;box-shadow:inset 0 3px 8px rgba(0,0,0,.85)}
+@media (max-width:360px){.steps{font-size:13px}}
+.steps div{white-space:nowrap;overflow:hidden;text-overflow:clip}
+.steps b{color:var(--amber);font-weight:600}
+.steps .lim{color:#f0e9da;margin-top:4px}
+.three{display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.45;color:#4d463c;margin:0;padding:0;list-style:none}
+.three strong{color:var(--pink);font-weight:600}
+.three .g{color:#a14a12}
+.live .hint{color:#4d463c;font-size:14px}
+.live .hint a{color:#7a2e1c}
+@media (max-width:760px){
+  .top{height:auto;min-height:0;box-shadow:none;margin-bottom:6px}
+  .top img{position:static;display:block;height:auto}
+  .top:after{background:linear-gradient(rgba(15,9,6,.78),rgba(15,9,6,0) 42%)}
+  .title{position:absolute;top:0;left:0;right:0;height:auto;padding:20px max(16px,env(safe-area-inset-left,0px)) 0}
+  h1{font-size:36px;margin-bottom:8px}
+  .lead{font-size:17px;margin:0}
+  .sub{display:none}
+  .deck{grid-template-columns:minmax(0,1fr);gap:18px}
+  .card{padding:16px 16px 18px}
+  .card .q{font-size:20px}
+  .more{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wheels .w,.wheels .dots{font-size:16px}
+  .wheels{padding:6px 5px 8px}
+}
 </style>
+<header class="top">
+  <picture><source media="(max-width:760px)" srcset="desk-phone.jpg"><img src="desk.jpg" alt="The Past Forever machine on a desk: number wheels showing 1 divided by 7, three lamps, a card slot and a RUN key" width="1800" height="600"></picture>
+  <div class="title">
+    <h1>Past Forever</h1>
+    <p class="lead">Write a loop that never ends.<br><b>Get its answer anyway, exactly.</b></p>
+    <p class="sub">A tiny language. Each card below is a real loop: guess how it ends, then run it.</p>
+  </div>
+</header>
 <div class="wrap">
-  <div class="hero">
-  <header>
-    <h1>Past <span>Forever</span></h1>
-    <p class="hook">Numbers that go on forever, finished.</p>
-    <p class="sub">A tiny language where a loop can run forever and still hand you an answer.</p>
-  </header>
-  <div class="start">
-    <button class="tourb" id="tourb" type="button" aria-controls="tour">Take the Wonders tour</button>
-    <p class="hint">7 surprises. Guess first, then see. No math or code needed.</p>
-    <button class="report" id="dailyb" type="button" aria-controls="daily">Today's loop: guess how it ends, then watch it run →</button>
-    <a class="report" href="https://github.com/connabyss/past-forever#readme" target="_blank" rel="noopener">What is this? The story, the proofs and the dares, on GitHub →</a>
-    <a class="report" href="sing.html">Or hear the last 360 digits of Graham's number, played on a paper piano roll →</a>
-  </div>
-  </div>
-  <section class="tour" id="tour" hidden aria-label="Wonders tour" tabindex="-1">
-    <div class="count"><span id="tcount"></span><button class="x" id="tclose" type="button" aria-label="Close the tour">Close ✕</button></div>
+  <div class="deck" id="deck">
+  <section class="card tour" id="tour" aria-label="Puzzle cards" tabindex="-1">
+    <div class="count">Puzzle card<span id="tcount"></span></div>
     <p class="q" id="tq"></p>
+    <div class="tcode" id="tcode"><pre id="tsrc"></pre></div>
     <div class="guess" id="tguess" role="group" aria-label="Your guess"></div>
-    <button class="show" id="tshow" type="button">Just show me</button>
+    <button class="show" id="tshow" type="button">Just run it</button>
     <p class="reveal" id="treveal" hidden aria-live="polite"></p>
     <p class="tscore" id="tscore" hidden></p>
-    <div class="tcode" id="tcode" hidden><div class="label">The code that ran</div><pre id="tsrc"></pre><button id="tedit" type="button">Change it and run it yourself →</button></div>
-    <button class="share" id="tshare" type="button" hidden>Share this wonder</button>
-    <div class="nav"><button id="tback" type="button">← Back</button><button id="tnext" type="button">Next →</button></div>
+    <div class="tcode"><button id="tedit" type="button" hidden>Change it and run it yourself</button></div>
+    <button class="share" id="tshare" type="button" hidden>Share this card</button>
+    <div class="nav"><button id="tback" type="button">◀ Back</button><button id="tnext" type="button">Next ▶</button></div>
   </section>
-  <section class="tour" id="daily" hidden aria-label="Today's loop" tabindex="-1">
-    <div class="count"><span id="dcount"></span><button class="x" id="dclose" type="button" aria-label="Close today's loop">Close ✕</button></div>
-    <p class="q">Today's loop. How does it end? Guess, then it runs.</p>
+  <section class="card tour" id="daily" hidden aria-label="Today's loop" tabindex="-1">
+    <div class="count"><span id="dcount"></span><button class="x" id="dclose" type="button">Back to the cards</button></div>
+    <p class="q">How does today's loop end? Guess, then it runs.</p>
     <div class="tcode"><pre id="dsrc"></pre></div>
     <div class="guess" id="dguess" role="group" aria-label="Your guess"></div>
     <div class="dout" id="dout" hidden aria-live="polite"><p class="reveal" id="dreveal"></p><p class="hint" id="dwhy"></p></div>
     <p class="tscore" id="dscore" hidden></p>
-    <button class="share" id="dshare" type="button" hidden>Share how you did (no spoilers)</button>
-    <div class="tcode"><button id="dedit" type="button" hidden>Change it and run it yourself →</button></div>
+    <button class="share" id="dshare" type="button" hidden>Share your score (no answer in it)</button>
+    <div class="tcode"><button id="dedit" type="button" hidden>Change it and run it yourself</button></div>
   </section>
-  <button class="ownb" id="ownb" type="button" aria-expanded="false" aria-controls="own">Or write your own loop</button>
-  <div class="own" id="own" hidden>
-    <div>
-      <div class="label" style="margin-bottom:8px">Try one</div>
-      <div class="chips" id="chips"></div>
-    </div>
-    <div class="edit">
-      <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Program"></textarea>
-      <div class="keys" id="keys"></div>
-    </div>
-    <button class="run" id="run">Run</button>
-    <p class="hint kbd-hint">Ctrl + Enter runs it</p>
-    <details>
-      <summary>Words it knows</summary>
-      <ul>
-        <li><code>x = 5</code> gives a name a number. <code>count n = 0</code> makes a count that can go past forever.</li>
-        <li><code>forever: x = x × x</code> runs the rest of the line without end. Lines pushed in below it work too.</li>
-        <li><code>show x</code>, <code>show 40 digits of x</code> (up to 2000), and <code>why x</code> for the reason.</li>
-        <li><code>sing x</code> plays its digits as music, one note each, right to left (<code>sing 360 digits of x</code> is about a minute).</li>
-        <li><code>if x ends in 7: found = yes</code>, with <code>else:</code>. Also <code>is even</code>, <code>is odd</code>, <code>is a palindrome</code>, <code>=</code>, <code>&lt;</code>, <code>&gt;</code>.</li>
-        <li><code>+ − × /</code>, powers like <code>x^5</code> and towers like <code>3 ^ x</code> (for an endless top the bottom needs no 2 or 5 in it, but a tower like <code>x = 2 ^ x</code> works too), and <code>mod</code>, <code>backwards(x)</code>, <code>digitsum(x)</code>, <code>repeat 10:</code>, and <code>forever</code> as a number for counts.</li>
-        <li><code>hunt c from 0 to 99:</code> runs the lines pushed in below it once for every number, and sorts the numbers by what their last <code>show</code> said. Tap a square to open that one loop. Add <code>ends in 57</code> before the colon to look only at numbers ending in 57 (that is what Zoom in does). Rings and liars are checked 40 digits deep.</li>
-        <li>You can divide by anything that has no 2 or 5 in it. There is no one half here.</li>
-      </ul>
-    </details>
+  <div class="panel idle" id="idle" aria-hidden="true">
+    <div class="plate">Answer</div>
+    <div class="iw" id="iwheels"></div>
+    <div class="lamps" id="ilamps"></div>
+    <p class="note" id="inote">Guess first. The answer comes up here.</p>
   </div>
-  <div id="answers" hidden>
-    <div class="label" style="margin-bottom:8px">Answers <span class="time" id="time"></span></div>
+  <div class="panel" id="answers" hidden>
+    <div class="plate">Answer <span class="time" id="time"></span></div>
+    <div class="lamps" id="alamps"></div>
     <div class="out" id="out"></div>
     <details class="gloss">
       <summary>What the words mean</summary>
       <ul>
         <li><code>…918212890625</code>: the dots mean the digits run on to the left forever. These are endless numbers, and the answer is exact.</li>
-        <li><strong>settles</strong>: the digits on the right freeze, one more after another, so the loop has a finished endless answer.</li>
+        <li><strong>settles</strong>: the digits lock in from the right, a few more each turn, and never change again. So the loop has a finished endless answer.</li>
         <li><strong>never settles</strong>: the digits keep changing forever, and Past Forever proved it.</li>
         <li><strong>ring of N</strong>: the last digits come round the same N values forever.</li>
         <li><strong>goes wild</strong>: each extra digit takes 5 times as long to come round.</li>
@@ -204,19 +229,50 @@ details .live{margin-top:12px}
       </ul>
     </details>
   </div>
-  <details>
+  </div>
+  <nav class="more" aria-label="More">
+    <button id="tourb" type="button" aria-controls="tour"><b>Puzzle cards</b>Start again from card 1</button>
+    <button id="dailyb" type="button" aria-controls="daily"><b>Today's loop</b>A new one every day</button>
+    <button id="ownb" type="button" aria-expanded="false" aria-controls="own"><b>Your own loop</b>Write one and run it</button>
+    <a href="sing.html"><b>Hear it</b>Graham's number, played on a paper roll</a>
+    <a href="https://github.com/connabyss/past-forever#readme" target="_blank" rel="noopener"><b>The story</b>Proofs and dares, on GitHub</a>
+  </nav>
+  <div class="panel own" id="own" hidden>
+    <div class="plate">Your own loop. Try one:</div>
+    <div class="chips" id="chips"></div>
+    <div class="edit">
+      <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Program"></textarea>
+      <div class="keys" id="keys"></div>
+    </div>
+    <button class="run" id="run">Run</button>
+    <p class="hint kbd-hint">Ctrl + Enter runs it</p>
+    <details>
+      <summary>Words it knows</summary>
+      <ul>
+        <li><code>x = 5</code> gives a name a number. <code>count n = 0</code> makes a counter that keeps counting after forever.</li>
+        <li><code>forever: x = x × x</code> runs the rest of the line without end. Indented lines below it work too.</li>
+        <li><code>show x</code>, <code>show 40 digits of x</code> (up to 2000), and <code>why x</code> for the reason.</li>
+        <li><code>sing x</code> plays its digits as music, one note each, right to left (<code>sing 360 digits of x</code> is about a minute).</li>
+        <li><code>if x ends in 7: found = yes</code>, with <code>else:</code>. Also <code>is even</code>, <code>is odd</code>, <code>is a palindrome</code>, <code>=</code>, <code>&lt;</code>, <code>&gt;</code>.</li>
+        <li><code>+ − × /</code>, powers like <code>x^5</code> and towers like <code>3 ^ x</code>. A tower works when its bottom number is odd and doesn't end in 5 (3, 7, 11…). Other bottoms work in some loops, like <code>x = 2 ^ x</code>. Also <code>mod</code>, <code>backwards(x)</code>, <code>digitsum(x)</code>, <code>repeat 10:</code>, and <code>forever</code> as a number for counts.</li>
+        <li><code>hunt c from 0 to 99:</code> runs the indented lines below it once for every number, and sorts the numbers by what their last <code>show</code> said. Tap a square to open that one loop. Add <code>ends in 57</code> before the colon to look only at numbers ending in 57 (that is what Zoom in does). Rings and liars are checked 40 digits deep.</li>
+        <li>You can divide by any odd number that doesn't end in 5. So <code>1 / 3</code> works, and <code>1 / 2</code> is an error here.</li>
+      </ul>
+    </details>
+  </div>
+  <details class="how">
     <summary>How does it know when forever is done?</summary>
-    <section class="live" aria-label="A forever loop, running">
+    <section class="live panel" aria-label="A forever loop, running">
       <div>
-        <p class="cap">x = 5, then square it forever:</p>
+        <p class="cap">x = 5, then square it forever</p>
         <div class="steps" id="steps" aria-live="off"></div>
       </div>
       <ul class="three">
-        <li><strong class="g">Settles.</strong> The <span class="g">gold</span> digits never change again. After forever, Past Forever hands you the finished number and carries on.</li>
+        <li><strong class="g">Settles.</strong> The <span class="g">lit</span> digits never change again. After forever, Past Forever hands you the finished number and carries on.</li>
         <li><strong>Never settles.</strong> If the digits go round and round for good, it proves that instead.</li>
         <li><strong>Can't see the end.</strong> If it can't prove either one, it says so. It never guesses.</li>
+        <li class="hint">“proved” means proved by Past Forever's own rules. Loops of one name with + − × and /, towers like 3 ^ x, and x ^ x are proved a second time by a separate checker on every build. The rest are tested against thousands of random loops by a separate test program: a strong check, not a proof. No mathematician has reviewed the rules yet. <a href="https://github.com/connabyss/past-forever/blob/main/HOW_IT_KNOWS.md" target="_blank" rel="noopener">Which is which</a></li>
       </ul>
-      <p class="hint">“proved” means proved by Past Forever's own rules. Loops of one name with + − × and /, towers like 3 ^ x, and x ^ x are proved a second time by a separate checker on every build. The rest are tested by a robot referee: a strong check, not a proof. No mathematician has reviewed the rules yet. <a href="https://github.com/connabyss/past-forever/blob/main/HOW_IT_KNOWS.md" target="_blank" rel="noopener">Which is which</a></p>
     </section>
   </details>
 </div>
@@ -257,18 +313,47 @@ function pick(i) {
   filled();
 }
 // new code in the box: old answers go away, and nothing runs until you press Run
-function filled() { stopRun(''); save(); $('answers').hidden = true; out.textContent = ''; }
+function filled() { stopRun(''); save(); $('answers').hidden = true; out.textContent = ''; syncIdle(); }
 EXAMPLES.forEach(([name], i) => { const b = el('button', 'chip', name); b.type = 'button'; b.onclick = () => pick(i); $('chips').appendChild(b); });
 ['×', '−', ' ^ ', 'forever: ', 'show ', 'why '].forEach((k) => {
   const b = el('button', 'key', k.trim()); b.type = 'button';
   b.onclick = () => { const s = code.selectionStart, e = code.selectionEnd; code.setRangeText(k, s, e, 'end'); code.focus(); save(); };
   $('keys').appendChild(b);
 });
-function openOwn() { $('own').hidden = false; $('ownb').hidden = true; calm(); }
-// once something is open, the first screen lets go of its extra space
-function calm() { document.querySelector('.hero').classList.add('busy'); }
-// answers sit right under whatever ran them: the tour, or your own loop
-function placeAnswers() { const a = $('answers'), after = $('own').hidden ? $('tour') : $('own'); if (after.nextElementSibling !== a) after.after(a); }
+function openOwn() { $('own').hidden = false; $('ownb').hidden = true; }
+// answers sit next to whatever ran them: beside the card on the desk, or under your own loop
+let fromCard = false;
+function placeAnswers() {
+  const a = $('answers');
+  if (fromCard || $('own').hidden) { if (a.parentNode !== $('deck')) $('deck').appendChild(a); }
+  else if ($('own').nextElementSibling !== a) $('own').after(a);
+}
+// the empty machine beside the card: blank wheels and dark lamps until something runs there
+function syncIdle() { const a = $('answers'); $('idle').hidden = !a.hidden && a.parentNode === $('deck'); }
+function idleReset(note) {
+  const w = el('span', 'wheels'); $('iwheels').replaceChildren(w);
+  for (let i = 0; i < 12; i++) w.appendChild(el('span', 'w blank', '\u00a0'));
+  lampsInto($('ilamps'), new Set()); $('inote').textContent = note; $('inote').hidden = !note;
+}
+// the three lamps, lit for each kind of ending the answers show
+function lampOf(t) { return /^never settles/.test(t) ? 'never' : /^can't see the end/.test(t) ? 'cant' : /^…\d/.test(t) ? 'settles' : null; }
+function lampsInto(box, on) {
+  box.textContent = '';
+  for (const [k, t] of [['settles', 'Settles'], ['never', 'Never settles'], ['cant', "Can't see the end"]]) {
+    const d = el('div', 'lamp' + (on.has(k) ? ' on' : '')); d.appendChild(el('i')); d.append(t); box.appendChild(d);
+  }
+}
+// a number on wheels, one digit each; the text inside stays exactly what the engine said
+function wheelsFor(text) {
+  const m = /^(…?)(\d{1,24})([^]*)$/.exec(text); if (!m) return null;
+  const box = el('span', 'wheels');
+  if (m[1]) box.appendChild(el('span', 'dots', m[1]));
+  for (const ch of m[2]) box.appendChild(el('span', 'w', ch));
+  if (!m[3]) return box;
+  // words after the number, like (this is 1/7), go on the panel under the window
+  const both = el('span', 'wnum'); both.appendChild(box); both.appendChild(el('span', 'rest', m[3])); return both;
+}
+function valEl(text) { const v = el('div', 'val'), w = wheelsFor(text); if (w) v.appendChild(w); else v.textContent = text; return v; }
 $('ownb').onclick = () => { openOwn(); if (!code.value.trim()) pick(1); $('own').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 function save() { try { localStorage.setItem('pf-code', code.value); } catch (e) {} }
 // sing: the same sound the command line saves, made here as a WAV and played with a plain audio element
@@ -313,7 +398,7 @@ function stopRun(why) {
 }
 function go() {
   stopRun('');
-  save(); placeAnswers(); $('answers').hidden = false;
+  save(); placeAnswers(); $('answers').hidden = false; syncIdle(); lampsInto($('alamps'), new Set());
   out.textContent = ''; out.appendChild(el('div', 'empty', 'Running…')); $('time').textContent = '';
   const id = ++runId, src = code.value, t0 = performance.now();
   const done = (r) => { if (id !== runId) return; clearTimeout(watchdog); watchdog = null; running(false); answer(r, Math.round(performance.now() - t0), src); };
@@ -330,7 +415,7 @@ function answer(r, ms, src) {
   for (const l of r.lines) {
     if (l.hunt) { out.appendChild(huntRow(l)); continue; }
     const row = el('div', 'row' + (/^(never settles|can't see the end)/.test(l.text) ? ' dim' : ''));
-    const top = el('div', 'ans'); top.appendChild(el('div', 'val', l.text));
+    const top = el('div', 'ans'); top.appendChild(valEl(l.text));
     if (l.why) {
       const b = el('button', 'whyb', 'why?'); b.type = 'button';
       const w = el('div', 'why', l.why); w.hidden = true;
@@ -341,12 +426,16 @@ function answer(r, ms, src) {
   }
   if (r.error) { const row = el('div', 'row bad'); row.appendChild(el('div', 'val', 'stopped: ' + r.error)); out.appendChild(row); }
   if (!r.lines.length && !r.error) out.appendChild(el('div', 'empty', 'Nothing was shown. Add a line like: show x'));
-  $('time').textContent = '· ' + ms + ' ms';
+  $('time').textContent = '(' + ms + ' ms)';
+  // a hunt lights a lamp for each kind of ending among its numbers: rings and goes wild never settle
+  const huntLamp = (g) => (g === 'settles' ? 'settles' : g === "can't see the end" ? 'cant' : /^(ring of|goes wild|never settles)/.test(g) ? 'never' : null);
+  lampsInto($('alamps'), new Set(r.lines.flatMap((l) => (l.hunt ? l.hunt.groups.map((g) => huntLamp(g.label)) : [lampOf(l.text)])).filter(Boolean)));
   out.appendChild(reportLink(src, r));
   out.appendChild(copyLinkButton(src));
 }
-const HUES = { 'settles': 'var(--gold)', 'goes wild': 'var(--bad)', 'never settles': '#6b7280', "can't see the end": '#2a3340', 'yes': 'var(--ok)', 'no': '#6b7280', 'stops with an error': '#a34b5a' };
-const RINGS = ['var(--blue)', '#2dd4bf', '#c084fc', '#38bdf8', '#a3e635', '#fb923c'];
+// ink and enamel colors, not screen colors: amber for settles, signal orange for goes wild, then muted paints for rings
+const HUES = { 'settles': '#f0b443', 'goes wild': '#e2552c', 'never settles': '#77736b', "can't see the end": '#3a3733', 'yes': '#8fae5a', 'no': '#77736b', 'stops with an error': '#9c2f1c' };
+const RINGS = ['#6d8fb0', '#7fa392', '#a7789a', '#c9a46a', '#8b9a5b', '#b5866b'];
 function hueFor(label, rings) {
   if (HUES[label]) return HUES[label];
   if (!rings.has(label)) rings.set(label, RINGS[rings.size % RINGS.length]);
@@ -354,7 +443,7 @@ function hueFor(label, rings) {
 }
 // one plain line for the words a hunt uses (blind testers: 'rings' and 'liars' were never explained on the page)
 const MEANS = {
-  'settles': 'settles: the digits on the right freeze into one finished endless answer',
+  'settles': 'settles: the digits lock in from the right into one finished endless answer',
   'goes wild': 'goes wild: each extra digit takes 5 times as long to come round',
   'never settles': 'never settles: the digits keep changing forever',
   "can't see the end": "can't see the end: no rule could prove an answer, so it doesn't guess",
@@ -377,11 +466,13 @@ function huntRow(l) {
   wb.onclick = () => { w.hidden = !w.hidden; wb.textContent = w.hidden ? 'why?' : 'hide'; };
   const legend = el('div', 'legend');
   for (const g of h.groups) { const d = el('span', 'lg'); const i = el('i'); i.style.background = hueFor(g.label, rings); d.appendChild(i); d.appendChild(el('span', '', g.label + ' ')); d.appendChild(el('b', '', String(g.count))); legend.appendChild(d); }
+  const pb = el('button', 'whyb', 'what these mean'); pb.type = 'button'; legend.appendChild(pb);
   row.appendChild(legend);
-  const pw = el('div', 'why plain'); for (const t of plainWords(h)) pw.appendChild(el('div', '', t)); row.appendChild(pw);
+  const pw = el('div', 'why plain'); for (const t of plainWords(h)) pw.appendChild(el('div', '', t)); pw.hidden = true; row.appendChild(pw);
+  pb.onclick = () => { pw.hidden = !pw.hidden; pb.textContent = pw.hidden ? 'what these mean' : 'hide'; };
   const tameOf = (it) => { let t = 0; if (it.wild) while (t < it.wild.length && it.wild[t] === it.wild[0]) t++; return t; };
   const tames = h.items.filter((it) => it.wild).map(tameOf), tLo = Math.min(...tames), tHi = Math.max(...tames);
-  if (tames.length) row.appendChild(el('div', 'why', 'Brighter red squares are liars: they look calm for a while, then go wild. Tap the brightest one and Zoom in to chase it.'));
+  if (tames.length) row.appendChild(el('div', 'why', 'Brighter orange squares are liars: they look calm for many digits, then go wild. Tap the brightest one, then Zoom in to look closer.'));
   const n = h.items.length, per = n <= 200 ? 10 : n <= 800 ? 20 : 40;
   const grid = el('div', 'grid'); grid.style.gridTemplateColumns = 'repeat(' + per + ', 1fr)';
   const lo = BigInt(h.lo);
@@ -490,11 +581,11 @@ function codeFromHash() {
   };
   tick();
 })();
-// the Wonders tour: a question, one tap to run the real code, then the surprise in plain words
+// the puzzle cards: a question and its loop, a guess, the real code runs, then the surprise in plain words
 const WONDERS = [
   ['Start with 5 and square it, again and again, forever. Do the digits ever stop changing?',
    'x = 5\nforever: x = x × x\nshow x',
-   'They do! The digits on the right freeze, a digit or more at a time. After forever you get …918212890625, and that number times itself gives itself back.'],
+   'They do! The digits lock in from the right, one or more at a time, and never change again. After forever you get …918212890625, and that number times itself gives itself back.'],
   ['There is one more number that is its own square. What happens if you add it to the first one? Or multiply them?',
    'e = 5\nforever: e = e × e\nf = 1 − e\nshow f\nshow f × f = f\nshow e + f\nshow e × f',
    'The second one is …081787109376. Add the two and you get 1. Multiply them and you get 0, even though neither one is 0.'],
@@ -516,7 +607,7 @@ const WONDERS = [
 ];
 // a guess for each wonder, tapped before the answer shows; the right one is marked true
 const GUESSES = [
-  [['Yes, they freeze', true], ['No, they keep changing']],
+  [['Yes, they stop', true], ['No, they keep changing']],
   [['Both are new endless numbers'], ['Add: 1. Multiply: 0', true], ['Add: 0. Multiply: 1']],
   [['There is no answer without a decimal point'], ['A whole number', true], ['0.142857…, the usual way']],
   [['Infinity'], ['Nothing, it never ends'], ['−1', true]],
@@ -543,29 +634,34 @@ function tourScore() {
   if (wonder === WONDERS.length - 1) return n === WONDERS.length ? 'You called ' + r + ' of ' + n + '.' : 'You called ' + r + ' of the ' + n + ' you guessed.';
   return 'Your guesses so far: ' + r + ' right of ' + n + '.';
 }
-function showWonder(i) {
-  wonder = i; const [q] = WONDERS[i];
+function showWonder(i, quiet) {
+  wonder = i; const [q, src] = WONDERS[i];
   guessButtons($('tguess'), GUESSES[i], (j, right) => { if (!(i in guessed)) guessed[i] = right; reveal(right ? 'You called it. ' : 'Not quite. '); });
   $('tscore').hidden = true;
-  $('tcount').textContent = 'Wonder ' + (i + 1) + ' of ' + WONDERS.length;
-  $('tq').textContent = q; $('treveal').hidden = true; $('tshow').hidden = false;
-  $('tback').disabled = i === 0; $('tnext').textContent = i === WONDERS.length - 1 ? 'Done' : 'Next →';
-  $('tshare').hidden = true; $('tshare').textContent = 'Share this wonder'; $('tcode').hidden = true;
-  setHash('#wonders/' + (i + 1));
+  $('tcount').textContent = (i + 1) + ' of ' + WONDERS.length;
+  $('tq').textContent = q; $('tsrc').textContent = src; $('treveal').hidden = true; $('tshow').hidden = false; $('tedit').hidden = true;
+  $('tback').disabled = i === 0; $('tnext').textContent = i === WONDERS.length - 1 ? 'Write your own ▶' : 'Next ▶';
+  $('tshare').hidden = true; $('tshare').textContent = 'Share this card';
+  // a new card starts with the machine blank; answers from your own loop stay where they are
+  if ($('answers').parentNode === $('deck')) { stopRun(''); $('answers').hidden = true; }
+  idleReset('Guess first. The answer comes up here.'); syncIdle();
+  if (!quiet) setHash('#wonders/' + (i + 1));
 }
 // each wonder has its own link, #wonders/1 to #wonders/7; the link opens the question, never the answer
 function setHash(h) { try { history.replaceState(null, '', h || location.pathname + location.search); } catch (e) {} }
 function wonderLink() { return location.href.split('#')[0] + '#wonders/' + (wonder + 1); }
-function openTour(i) { if (!i) guessed = {}; $('daily').hidden = true; $('tour').hidden = false; calm(); showWonder(i || 0); $('tour').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('tour').focus({ preventScroll: true }); }
-function closeTour() { $('tour').hidden = true; setHash(''); $('tourb').focus(); }
+function openTour(i, quiet) {
+  if (!i) guessed = {}; $('daily').hidden = true; $('tour').hidden = false; showWonder(i || 0, quiet);
+  if (!quiet) { $('deck').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('tour').focus({ preventScroll: true }); }
+}
 $('tourb').onclick = () => openTour(0);
-$('tclose').onclick = closeTour;
 $('tback').onclick = () => { if (wonder > 0) showWonder(wonder - 1); };
-$('tnext').onclick = () => { if (wonder < WONDERS.length - 1) showWonder(wonder + 1); else closeTour(); };
+// after the last card: the editor, with the last card's loop in it to change
+$('tnext').onclick = () => { if (wonder < WONDERS.length - 1) showWonder(wonder + 1); else $('tedit').onclick(); };
 $('tshare').onclick = async () => {
   const url = wonderLink(), b = $('tshare');
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-    try { await navigator.share({ title: 'Past Forever, wonder ' + (wonder + 1), text: WONDERS[wonder][0], url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.share({ title: 'Past Forever, card ' + (wonder + 1), text: WONDERS[wonder][0], url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
   }
   try { await navigator.clipboard.writeText(url); b.textContent = 'Link copied ✓'; }
   catch (e) { b.textContent = url; }
@@ -573,11 +669,11 @@ $('tshare').onclick = async () => {
 function reveal(lead) {
   const [, src, text] = WONDERS[wonder];
   code.value = src; [...$('chips').children].forEach((x) => x.setAttribute('aria-pressed', 'false'));
-  go(); $('treveal').innerHTML = text; if (lead) $('treveal').prepend(el('strong', '', lead));
-  $('treveal').hidden = false; $('tshow').hidden = true; $('tshare').hidden = false;
+  fromCard = true; go(); fromCard = false;
+  $('treveal').innerHTML = text; if (lead) $('treveal').prepend(el('strong', '', lead));
+  $('treveal').hidden = false; $('tshow').hidden = true; $('tshare').hidden = false; $('tedit').hidden = false;
   [...$('tguess').children].forEach((x) => { x.disabled = true; });
   const sc = tourScore(); $('tscore').textContent = sc; $('tscore').hidden = !sc;
-  $('tsrc').textContent = src; $('tcode').hidden = false;
 }
 $('tshow').onclick = () => reveal('');
 // the code behind each wonder, a few lines, with a way into the editor
@@ -585,7 +681,7 @@ $('tedit').onclick = () => { code.value = WONDERS[wonder][1]; openOwn(); filled(
 // today's loop: the date picks one loop from this list, the same for everyone that day. The answer is never stored
 // here: the engine works it out when you guess, so the page can only say what Past Forever itself proves
 const DAILY = [["0", "x × x × x + 10"], ["80", "x × x + digitsum(x)"], ["76", "76 ^ x"], ["70", "x × (2 − 70 × x)"], ["0", "x × x + 10"], ["0", "x × x + 53"], ["0", "x × x × x + 45"], ["1", "(x × x + 1) / 71"], ["0", "x × x + 32"], ["1", "(x × x × x + 16) / 7"], ["0", "x^4 + 27"], ["0", "x × x × x + 80"], ["0", "(x × x + 81) / 3"], ["0", "(x × x + 93) / 3"], ["0", "x^4 + 90"], ["0", "(x × x + 97) / 3"], ["0", "x^4 + 11"], ["0", "x × x + 72"], ["78", "x × x + digitsum(x)"], ["76", "x × (2 − 76 × x)"], ["0", "x^4 + 10"], ["19", "x × x + digitsum(x)"], ["1", "(x × x + 1) / 74"], ["96", "x × x + digitsum(x)"], ["85", "x × (2 − 85 × x)"], ["0", "x^4 + 42"], ["0", "(x × x + 61) / 3"], ["84", "84 ^ x"], ["16", "x × (2 − 16 × x)"], ["37", "37 ^ x"], ["63", "x × x + digitsum(x)"], ["1", "(x × x + 1) / 46"], ["0", "x × x + 45"], ["99", "99 ^ x"], ["86", "86 ^ x"], ["0", "x × x × x + 30"], ["9", "x × x + digitsum(x)"], ["96", "x × (2 − 96 × x)"], ["94", "x × (2 − 94 × x)"], ["0", "x × x + 98"], ["89", "x × (2 − 89 × x)"], ["1", "(x × x × x + 6) / 7"], ["1", "(x × x × x + 78) / 7"], ["1", "(x × x × x + 2) / 7"], ["61", "x × (2 − 61 × x)"], ["0", "x × x + 6"], ["1", "(x × x × x + 40) / 7"], ["0", "x × x + 61"], ["9", "x × (2 − 9 × x)"], ["68", "x × x + digitsum(x)"], ["87", "x × x + digitsum(x)"], ["0", "x × x × x + 20"], ["56", "x × (2 − 56 × x)"], ["27", "x × x + digitsum(x)"], ["28", "x × x + digitsum(x)"], ["0", "x × x × x + 95"], ["78", "78 ^ x"], ["1", "(x × x × x + 71) / 7"], ["84", "x × x + digitsum(x)"], ["0", "x × x + 54"], ["56", "56 ^ x"], ["77", "x × x + digitsum(x)"], ["72", "x × x + digitsum(x)"], ["7", "x × x + digitsum(x)"], ["1", "(x × x + 1) / 82"], ["31", "x × (2 − 31 × x)"], ["69", "x × (2 − 69 × x)"], ["0", "x^4 + 66"], ["0", "x × x × x + 49"], ["1", "(x × x × x + 70) / 7"], ["1", "(x × x × x + 10) / 7"], ["0", "x^4 + 45"], ["1", "(x × x + 1) / 6"], ["44", "x × x + digitsum(x)"], ["41", "x × x + digitsum(x)"], ["98", "98 ^ x"], ["81", "x × (2 − 81 × x)"], ["0", "x^4 + 25"], ["5", "x × (2 − 5 × x)"], ["54", "x × (2 − 54 × x)"], ["80", "80 ^ x"], ["0", "(x × x + 51) / 3"], ["81", "81 ^ x"], ["0", "(x × x + 80) / 3"], ["0", "(x × x + 20) / 3"], ["1", "(x × x × x + 76) / 7"], ["11", "x × (2 − 11 × x)"], ["34", "x × (2 − 34 × x)"], ["46", "x × (2 − 46 × x)"], ["0", "(x × x + 57) / 3"]];
-const DAY0 = Date.UTC(2026, 10, 20);   // One Loop #1
+const DAY0 = Date.UTC(2026, 10, 20);   // today's loop #1
 function dayNo(d) { d = d || new Date(); return Math.max(1, Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - DAY0) / 864e5) + 1); }
 function dailySrc(n) { const [a, b] = DAILY[(n - 1) % DAILY.length]; return 'x = ' + a + '\nforever: x = ' + b + '\nshow x'; }
 const ENDS = [['settles', 'It settles'], ['never', 'It never settles'], ['cant', "Past Forever can't see the end"]];
@@ -598,27 +694,32 @@ function dailyShow(n, guess) {
   if (!(n in dlog) && end) { dlog[n] = { guess, right }; try { localStorage.setItem('pf-daily', JSON.stringify(dlog)); } catch (e) {} }
   const word = { settles: 'It settles.', never: 'It never settles.', cant: "Past Forever can't see the end. It doesn't guess, and nor can it prove one." }[end] || 'It stopped: ' + (r.error || 'no answer');
   $('dreveal').textContent = ''; $('dreveal').appendChild(el('strong', '', (!end ? '' : (n in dlog ? dlog[n].right : right) ? 'You called it. ' : 'Not this time. ')));
-  $('dreveal').append(word); if (l) $('dreveal').appendChild(el('span', 'val', l.text));
+  $('dreveal').append(word);
   $('dwhy').textContent = l && l.why ? l.why : ''; $('dout').hidden = false;
+  // the machine beside the card shows the same answer on its wheels and lamps
+  // (an ending with no number, like never settles, leaves the wheels blank and lets the lamp say it)
+  idleReset(end ? '' : 'It stopped: ' + (r.error || 'no answer')); const wh = l && wheelsFor(l.text); if (wh) $('iwheels').replaceChildren(wh);
+  lampsInto($('ilamps'), new Set(l && lampOf(l.text) ? [lampOf(l.text)] : []));
   [...$('dguess').children].forEach((x, k) => { x.disabled = true; if (ENDS[k][0] === end) x.classList.add('right'); else if (ENDS[k][0] === guess) x.classList.add('picked'); });
-  const [w, m] = dailyStats(); $('dscore').textContent = 'You have called ' + w + ' of ' + m + (m === 1 ? ' day.' : ' days.') + ' A new loop comes tomorrow.'; $('dscore').hidden = false;
-  $('dshare').hidden = false; $('dshare').textContent = 'Share how you did (no spoilers)'; $('dedit').hidden = false;
+  const [w, m] = dailyStats(); $('dscore').textContent = 'Right so far: ' + w + ' of ' + m + (m === 1 ? ' day.' : ' days.') + ' A new loop comes tomorrow.'; $('dscore').hidden = false;
+  $('dshare').hidden = false; $('dshare').textContent = 'Share your score (no answer in it)'; $('dedit').hidden = false;
 }
 let dailyN = 1;   // the loop on screen: share and edit use it, not the clock (Arena's find: past midnight they jumped to tomorrow's loop)
 function openDaily() {
-  const n = dailyN = dayNo(); $('tour').hidden = true; $('answers').hidden = true; $('daily').hidden = false; calm();
-  $('dcount').textContent = 'One Loop #' + n; $('dsrc').textContent = dailySrc(n);
+  const n = dailyN = dayNo(); $('tour').hidden = true; $('answers').hidden = true; $('daily').hidden = false;
+  idleReset('Guess first. The answer comes up here.'); syncIdle();
+  $('dcount').textContent = "Today's loop #" + n; $('dsrc').textContent = dailySrc(n);
   $('dout').hidden = true; $('dscore').hidden = true; $('dshare').hidden = true; $('dedit').hidden = true;
   guessButtons($('dguess'), ENDS.map(([, t]) => [t]), (j) => dailyShow(n, ENDS[j][0]));
   if (dlog[n]) dailyShow(n, dlog[n].guess);
-  setHash('#today'); $('daily').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('daily').focus({ preventScroll: true });
+  setHash('#today'); $('deck').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('daily').focus({ preventScroll: true });
 }
 $('dailyb').onclick = openDaily;
-$('dclose').onclick = () => { $('daily').hidden = true; setHash(''); $('dailyb').focus(); };
+$('dclose').onclick = () => { openTour(wonder); };
 $('dedit').onclick = () => { code.value = dailySrc(dailyN); openOwn(); filled(); $('own').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 $('dshare').onclick = () => {
   const n = dailyN, [w, m] = dailyStats();
-  const line = 'Past Forever · One Loop #' + n + ' · ' + (dlog[n] && dlog[n].right ? 'called it ✓' : 'it fooled me ✗') + ' · ' + w + ' of ' + m + ' so far\n' + location.href.split('#')[0] + '#today';
+  const line = "Past Forever · Today's loop #" + n + ' · ' + (dlog[n] && dlog[n].right ? 'called it ✓' : 'it fooled me ✗') + ' · ' + w + ' of ' + m + ' so far\n' + location.href.split('#')[0] + '#today';
   copyText($('dshare'), line, 'Copied ✓ Paste it anywhere');
 };
 function tourFromHash() {
@@ -634,6 +735,7 @@ $('run').onclick = () => (busy ? stopRun('you pressed Stop') : go());
 code.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); $('run').click(); } });
 code.addEventListener('input', () => { if (location.hash.startsWith('#code=')) setHash(''); filled(); [...$('chips').children].forEach((c) => c.setAttribute('aria-pressed', 'false')); });
 let saved = null; try { saved = localStorage.getItem('pf-code'); } catch (e) {}
-// first visit: one calm button and nothing running; a returning visitor gets their own loop back, not run yet
+// first visit: puzzle card 1 is already on the desk, nothing running; a returning visitor also gets their own loop back, not run yet
+openTour(0, true);
 if (saved && saved.trim()) { code.value = saved; openOwn(); }
 </script>

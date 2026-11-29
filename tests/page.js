@@ -7,8 +7,9 @@ const {chromium,devices}=require('playwright');const fs=require('fs');
  await p.route('**/*',r=>r.request().url().startsWith('https://fonts')?r.abort():r.continue());
  await p.setContent(html);await p.waitForTimeout(400);
  let fails=0,checks=0;
- // first screen is calm: one big button, no code, nothing running, no answers yet
- checks++;if(!(await p.locator('#tourb').isVisible())||await p.locator('#code').isVisible()||await p.locator('#answers').isVisible()||await p.locator('.live').isVisible()||!(await p.locator('#ownb').isVisible())){fails++;console.log('FAIL calm first screen');}
+ // first screen is calm: puzzle card 1 on the desk beside a blank machine, no code, nothing running, no answers yet, no hash
+ checks++;if(!(await p.locator('#tour').isVisible())||(await p.locator('#tcount').textContent())!=='1 of 7'||!(await p.locator('#idle').isVisible())||await p.locator('#treveal').isVisible()||await p.locator('#code').isVisible()||await p.locator('#answers').isVisible()||await p.locator('.live').isVisible()||!(await p.locator('#ownb').isVisible())||await p.evaluate(()=>location.hash!=='')){fails++;console.log('FAIL calm first screen');}
+ checks++;if(await p.locator('#idle .lamp.on').count()||(await p.locator('#idle .lamp').count())!==3){fails++;console.log('FAIL blank machine has three dark lamps');}
  await p.click('#ownb');await p.waitForTimeout(400);
  // CH 16 Nov: answers only after Run. Opening the editor shows code, not answers
  checks++;if(await p.locator('#answers').isVisible()){fails++;console.log('FAIL write your own ran before Run was pressed');}
@@ -22,6 +23,9 @@ const {chromium,devices}=require('playwright');const fs=require('fs');
   const vals=await p.locator('#out .val').allTextContents();checks++;
   if(name.startsWith('Hunt')){checks++;const sq=await p.locator('#out .sq').count();if(sq!==(name==='Hunt'?400:100)){fails++;console.log('FAIL hunt squares',name,sq);}}
   if(JSON.stringify(vals)!==JSON.stringify(want[name])){fails++;console.log('FAIL',name,vals);}
+  // the lamps light for the endings the answers show, and an endless answer sits on one wheel per digit
+  if(name==='Own square'){checks++;const on=await p.locator('#alamps .lamp.on').allTextContents();const wh=await p.locator('#out .val').first().locator('.w').count();if(JSON.stringify(on)!=='["Settles"]'||wh!==12){fails++;console.log('FAIL lamps and wheels',on,wh);}}
+  if(name==='6 squared'){checks++;const on=await p.locator('#alamps .lamp.on').allTextContents();if(JSON.stringify(on)!=='["Never settles"]'){fails++;console.log('FAIL never settles lamp',on);}}
   const ow=await p.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1);checks++;if(ow){fails++;console.log('FAIL sideways scroll',name);}
  }
  // sing: the Sing it example gets a play button and a save link, and making its sound throws nothing
@@ -84,16 +88,16 @@ const {chromium,devices}=require('playwright');const fs=require('fs');
  checks++;{const g=await p.locator('#steps div').nth(3).locator('b').textContent();if(g!=='90625'){fails++;console.log('FAIL live gold digits',g);}}
  // wonders tour: open, go to wonder 3, the reveal stays hidden until Show me runs the real code
  await p.click('#tourb');await p.click('#tnext');await p.click('#tnext');
- checks++;if((await p.locator('#tcount').textContent())!=='Wonder 3 of 7'||await p.locator('#treveal').isVisible()){fails++;console.log('FAIL tour step');}
+ checks++;if((await p.locator('#tcount').textContent())!=='3 of 7'||await p.locator('#treveal').isVisible()){fails++;console.log('FAIL tour step');}
  await p.click('#tshow');await p.waitForTimeout(400);
  checks++;if((await p.locator('#out .val').first().textContent())!=='…857142857143  (this is 1/7)'||!(await p.locator('#treveal').isVisible())){fails++;console.log('FAIL tour show',await p.locator('#out').textContent());}
- await p.click('#tback');checks++;if((await p.locator('#tcount').textContent())!=='Wonder 2 of 7'||await p.locator('#treveal').isVisible()){fails++;console.log('FAIL tour back');}
+ await p.click('#tback');checks++;if((await p.locator('#tcount').textContent())!=='2 of 7'||await p.locator('#treveal').isVisible()){fails++;console.log('FAIL tour back');}
  // each wonder has its own link: #wonders/4 opens wonder 4 with the answer hidden; Share copies that link; the address follows the tour
  { const os=require('os'),pth=require('path');const f=pth.join(os.tmpdir(),'pf_page_test.html');fs.writeFileSync(f,html);
    const q=await ctx.newPage();q.on('pageerror',e=>errs.push(e.message));await q.route('**/*',r=>r.request().url().startsWith('https://fonts')?r.abort():r.continue());
    await ctx.grantPermissions(['clipboard-read','clipboard-write']).catch(()=>{});
    await q.goto('file://'+f+'#wonders/4');await q.waitForTimeout(500);
-   checks++;if(!(await q.locator('#tour').isVisible())||(await q.locator('#tcount').textContent())!=='Wonder 4 of 7'||await q.locator('#treveal').isVisible()||await q.locator('#tshare').isVisible()){fails++;console.log('FAIL wonder link opens wonder 4');}
+   checks++;if(!(await q.locator('#tour').isVisible())||(await q.locator('#tcount').textContent())!=='4 of 7'||await q.locator('#treveal').isVisible()||await q.locator('#tshare').isVisible()){fails++;console.log('FAIL wonder link opens wonder 4');}
    await q.click('#tshow');await q.waitForTimeout(400);
    checks++;if(!(await q.locator('#tshare').isVisible())){fails++;console.log('FAIL share button after reveal');}
    await q.evaluate(()=>{window.__copied=null;navigator.share=undefined;navigator.clipboard.writeText=async t=>{window.__copied=t;};});
@@ -101,38 +105,38 @@ const {chromium,devices}=require('playwright');const fs=require('fs');
    checks++;{const c=await q.evaluate(()=>window.__copied);if(c!=='file://'+f+'#wonders/4'||(await q.locator('#tshare').textContent())!=='Link copied ✓'){fails++;console.log('FAIL share copies link',c);}}
    await q.click('#tnext');
    checks++;if(!(await q.evaluate(()=>location.hash==='#wonders/5'))||await q.locator('#tshare').isVisible()){fails++;console.log('FAIL hash follows tour',await q.evaluate(()=>location.hash));}
-   await q.click('#tclose');
-   checks++;if(await q.evaluate(()=>location.hash!=='')){fails++;console.log('FAIL close clears hash');}
+   await q.click('#tourb');
+   checks++;if(await q.evaluate(()=>location.hash!=='#wonders/1')||(await q.locator('#tcount').textContent())!=='1 of 7'){fails++;console.log('FAIL puzzle cards starts again at card 1');}
    await q.evaluate(()=>{location.hash='#wonders/2';});await q.waitForTimeout(300);
-   checks++;if((await q.locator('#tcount').textContent())!=='Wonder 2 of 7'||!(await q.locator('#tour').isVisible())){fails++;console.log('FAIL hashchange opens wonder');}
+   checks++;if((await q.locator('#tcount').textContent())!=='2 of 7'||!(await q.locator('#tour').isVisible())){fails++;console.log('FAIL hashchange opens wonder');}
    await q.goto('file://'+f+'#wonders/7');await q.waitForTimeout(400);await q.click('#tshow');await q.waitForTimeout(400);
-   checks++;{const v=await q.locator('#out .val').allTextContents();const r=await q.locator('#treveal').textContent();if(JSON.stringify(v)!==JSON.stringify(['…262464195387','yes  (proved)'])||!r.includes('…262464195387')||(await q.locator('#tnext').textContent())!=='Done'){fails++;console.log('FAIL wonder 7 (Graham)',v,r);}}
+   checks++;{const v=await q.locator('#out .val').allTextContents();const r=await q.locator('#treveal').textContent();if(JSON.stringify(v)!==JSON.stringify(['…262464195387','yes  (proved)'])||!r.includes('…262464195387')||(await q.locator('#tnext').textContent())!=='Write your own ▶'){fails++;console.log('FAIL wonder 7 (Graham)',v,r);}}
    checks++;{const t=await q.locator('#tsrc').textContent();if(!(await q.locator('#tcode').isVisible())||t!=='x = 3\nforever: x = 3 ^ x\nshow x\nshow 3 ^ x = x'){fails++;console.log('FAIL wonder shows its code',t);}}
    await q.click('#tedit');await q.waitForTimeout(500);
    checks++;if(!(await q.locator('#code').isVisible())||(await q.inputValue('#code'))!=='x = 3\nforever: x = 3 ^ x\nshow x\nshow 3 ^ x = x'){fails++;console.log('FAIL change it opens the editor');}
-   await q.click('#tback');checks++;if(await q.locator('#tcode').isVisible()){fails++;console.log('FAIL code hides on the next wonder');}
+   await q.click('#tback');checks++;if((await q.locator('#tsrc').textContent())!==await q.evaluate(()=>WONDERS[5][1])||await q.locator('#tedit').isVisible()||await q.locator('#answers').isVisible()){fails++;console.log('FAIL the next card shows its own code and a blank machine');}
    // guess before the reveal (Arena's idea, 11-20): a wrong guess says so, the right one lights up, and the tour keeps score
    await q.goto('file://'+f+'#wonders/1');await q.waitForTimeout(400);
    checks++;if((await q.locator('#tguess button').count())!==2||await q.locator('#treveal').isVisible()){fails++;console.log('FAIL wonder 1 guesses');}
    await q.locator('#tguess button',{hasText:'No, they keep changing'}).click();await q.waitForTimeout(400);
    checks++;{const r=await q.locator('#treveal').textContent();const sc=await q.locator('#tscore').textContent();const ok=await q.locator('#tguess button.right').textContent();
-     if(!r.startsWith('Not quite. They do!')||sc!=='Your guesses so far: 0 right of 1.'||ok!=='Yes, they freeze'||!(await q.locator('#tguess button.picked').count())||(await q.locator('#out .val').first().textContent())!=='…918212890625'){fails++;console.log('FAIL wrong guess',r,sc,ok);}}
+     if(!r.startsWith('Not quite. They do!')||sc!=='Your guesses so far: 0 right of 1.'||ok!=='Yes, they stop'||!(await q.locator('#tguess button.picked').count())||(await q.locator('#out .val').first().textContent())!=='…918212890625'){fails++;console.log('FAIL wrong guess',r,sc,ok);}}
    await q.click('#tnext');await q.locator('#tguess button',{hasText:'Add: 1. Multiply: 0'}).click();await q.waitForTimeout(400);
    checks++;{const r=await q.locator('#treveal').textContent();const sc=await q.locator('#tscore').textContent();if(!r.startsWith('You called it. ')||sc!=='Your guesses so far: 1 right of 2.'){fails++;console.log('FAIL right guess',r,sc);}}
-   await q.click('#tback');await q.locator('#tguess button',{hasText:'Yes, they freeze'}).click();await q.waitForTimeout(300);
+   await q.click('#tback');await q.locator('#tguess button',{hasText:'Yes, they stop'}).click();await q.waitForTimeout(300);
    checks++;{const sc=await q.locator('#tscore').textContent();if(sc!=='Your guesses so far: 1 right of 2.'){fails++;console.log('FAIL a second guess changed the score',sc);}}
    // the tests' own GUESSES: exactly one right answer per wonder
    checks++;{const g=await q.evaluate(()=>GUESSES.map((o)=>o.filter((x)=>x[1]).length));if(g.length!==7||g.some((x)=>x!==1)){fails++;console.log('FAIL one right guess per wonder',g);}}
    // today's loop: #today opens it, guess, the engine's own answer shows, the share line gives nothing away
    await q.goto('file://'+f+'#today');await q.waitForTimeout(400);
    checks++;{const want=await q.evaluate(()=>[dayNo(),dailySrc(dayNo())]);
-     if(!(await q.locator('#daily').isVisible())||(await q.locator('#dcount').textContent())!=='One Loop #'+want[0]||(await q.locator('#dsrc').textContent())!==want[1]||await q.locator('#dout').isVisible()||await q.locator('#dshare').isVisible()){fails++;console.log('FAIL today opens',want);}}
+     if(!(await q.locator('#daily').isVisible())||(await q.locator('#dcount').textContent())!=="Today's loop #"+want[0]||(await q.locator('#dsrc').textContent())!==want[1]||await q.locator('#dout').isVisible()||await q.locator('#dshare').isVisible()){fails++;console.log('FAIL today opens',want);}}
    const truth=await q.evaluate(()=>endOf(Forever.run(dailySrc(dayNo())).lines[0].text));
    await q.locator('#dguess button').nth(0).click();await q.waitForTimeout(400);
    checks++;{const r=await q.locator('#dreveal').textContent();const word={settles:'It settles.',never:'It never settles.',cant:"Past Forever can't see the end."}[truth];
-     if(!word||!r.includes(word)||!r.startsWith(truth==='settles'?'You called it.':'Not this time.')||(await q.locator('#dguess button.right').count())!==1||!(await q.locator('#dscore').textContent()).startsWith('You have called '+(truth==='settles'?1:0)+' of 1 day.')){fails++;console.log('FAIL today reveal',truth,r);}}
+     if(!word||!r.includes(word)||!r.startsWith(truth==='settles'?'You called it.':'Not this time.')||(await q.locator('#dguess button.right').count())!==1||!(await q.locator('#dscore').textContent()).startsWith('Right so far: '+(truth==='settles'?1:0)+' of 1 day.')){fails++;console.log('FAIL today reveal',truth,r);}}
    await q.click('#dshare');await q.waitForTimeout(200);
-   checks++;{const c=await q.evaluate(()=>window.__copied);if(!c||!c.startsWith('Past Forever · One Loop #')||/settle|see the end|…/.test(c)||!c.endsWith('#today')){fails++;console.log('FAIL share line spoils or is missing',c);}}
+   checks++;{const c=await q.evaluate(()=>window.__copied);if(!c||!c.startsWith("Past Forever · Today's loop #")||/settle|see the end|…/.test(c)||!c.endsWith('#today')){fails++;console.log('FAIL share line spoils or is missing',c);}}
    await q.reload();await q.waitForTimeout(400);await q.evaluate(()=>{navigator.clipboard.writeText=async t=>{window.__copied=t;};});
    checks++;if(!(await q.locator('#dout').isVisible())||!(await q.locator('#dguess button').nth(0).isDisabled())){fails++;console.log('FAIL today remembers your guess');}
    // Arena's find (11-20): open today's loop at 23:59, guess, wait past midnight. Share and edit must still mean the loop on screen
@@ -142,7 +146,7 @@ const {chromium,devices}=require('playwright');const fs=require('fs');
      const shown=await m.locator('#dsrc').textContent();await m.locator('#dguess button').nth(0).click();
      await m.clock.fastForward('02:00');await m.click('#dshare');await m.waitForTimeout(100);
      const c=await m.evaluate(()=>window.__c);await m.click('#dedit');const ed=await m.inputValue('#code');
-     checks++;if(!c||!c.startsWith('Past Forever · One Loop #1 · called it ✓')||ed!==shown){fails++;console.log('FAIL today past midnight',c,JSON.stringify(ed));}
+     checks++;if(!c||!c.startsWith("Past Forever · Today's loop #1 · called it ✓")||ed!==shown){fails++;console.log('FAIL today past midnight',c,JSON.stringify(ed));}
      await m.close(); }
    // every loop in the list gets a real answer from the engine (no errors), and all three endings come up
    checks++;{const k=await q.evaluate(()=>{const c={};for(let n=1;n<=DAILY.length;n++){const r=Forever.run(dailySrc(n),{repeatMs:8000});const e=r.error?'error':endOf(r.lines[0].text)||'other';c[e]=(c[e]||0)+1;}return c;});
@@ -158,7 +162,7 @@ const {chromium,devices}=require('playwright');const fs=require('fs');
    await q.goto(link);await q.waitForTimeout(400);
    checks++;if((await q.inputValue('#code'))!=='# mine\nx = 0\nforever: x = x × x + 14557\nshow x'||await q.locator('#answers').isVisible()||await q.evaluate(()=>localStorage.getItem('pf-code'))!=='x = 2'){fails++;console.log('FAIL opening a loop link',await q.inputValue('#code'));}
    await q.goto('file://'+f+'#wonders/99');await q.waitForTimeout(400);
-   checks++;if((await q.locator('#tcount').textContent())!=='Wonder 1 of 7'){fails++;console.log('FAIL bad wonder number');}
+   checks++;if((await q.locator('#tcount').textContent())!=='1 of 7'){fails++;console.log('FAIL bad wonder number');}
    await q.close(); }
  // #9: a long run happens off the page's own thread, so the page still answers, and Stop ends it
  { const w=await ctx.newPage();w.on('pageerror',e=>errs.push(e.message));await w.route('**/*',r=>r.request().url().startsWith('https://fonts')?r.abort():r.continue());
