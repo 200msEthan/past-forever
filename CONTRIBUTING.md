@@ -19,7 +19,7 @@ You need Node.js 18 or newer. There are no dependencies. Python 3 is only for re
 
 ```
 git clone https://github.com/connabyss/past-forever && cd past-forever
-node tests/run.js           # ok: N checks, a few seconds
+node tests/run.js           # ok: N checks, about 15 seconds
 node tests/referee.js 3000  # the robot referee, about 5 minutes
 python3 page/build.py       # rebuild the playground: docs/index.html
 ```
