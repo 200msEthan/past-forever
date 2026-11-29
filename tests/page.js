@@ -66,6 +66,27 @@ const {chromium,devices}=require('playwright');const fs=require('fs');
  checks++;if((await p.locator('#out .val').first().textContent())!=='42'){fails++;console.log('FAIL typed program',await p.locator('#out').textContent());}
  await p.fill('#code','show 1 / 2');await p.click('#run');await p.waitForTimeout(300);
  checks++;if(!(await p.locator('#out .row.bad').count())){fails++;console.log('FAIL error row');}
+ // CH 29 Nov: with several answers, each one says which line it came from, in order, and its value stays exactly what the engine said
+ await p.fill('#code','e = 5\nf = 6\nforever:\n  e = e × e\n  f = f × f\nshow e\nshow 1 × 1 = 1\nx = 2   show e + f\nwhy e');await p.click('#run');
+ await p.waitForFunction(()=>document.querySelectorAll('#out .row').length>=4,null,{timeout:15000});
+ checks++;{const src=await p.locator('#out .src').allTextContents();const want=['line 6show e','line 7show 1 × 1 = 1','line 8show e + f','line 9why e'];if(JSON.stringify(src)!==JSON.stringify(want)){fails++;console.log('FAIL answer labels',src);}}
+ checks++;{const v=await p.locator('#out .val').allTextContents();if(v[1]!=='yes'||v[2]!=='never settles'||!/^…\d+$/.test(v[0])){fails++;console.log('FAIL labelled values',v);}}
+ // a show inside a loop can print many answers, so then nothing gets a label rather than a wrong one; one answer needs none
+ await p.fill('#code','x = 2\nrepeat 3: x = x + 1   show x\nshow x');await p.click('#run');await p.waitForTimeout(400);
+ checks++;if(await p.locator('#out .src').count()){fails++;console.log('FAIL label on a show inside a loop');}
+ await p.fill('#code','show 7');await p.click('#run');await p.waitForTimeout(300);
+ checks++;if(await p.locator('#out .src').count()){fails++;console.log('FAIL label on a single answer');}
+ // the keys sit under the screen, not on top of your code, and the screen grows so no line hides
+ checks++;{const t=await p.locator('#code').boundingBox(),k=await p.locator('#keys').boundingBox();if(k.y<t.y+t.height-1||await p.locator('.edit #keys').count()){fails++;console.log('FAIL keys cover the code',t,k);}}
+ await p.fill('#code',Array.from({length:14},(_,i)=>'show '+i).join('\n'));
+ checks++;{const [sh,ch,st]=await p.$eval('#code',e=>[e.scrollHeight,e.clientHeight,e.scrollTop]);if(sh>ch+1||st){fails++;console.log('FAIL code box hides lines',sh,ch,st);}}
+ // a loop taller than the screen: typing at its last line keeps your place, it doesn't jump back to the top
+ await p.fill('#code',Array.from({length:60},(_,i)=>'show '+i).join('\n'));await p.$eval('#code',e=>{e.focus();e.setSelectionRange(e.value.length,e.value.length);e.scrollTop=e.scrollHeight;});await p.keyboard.type('1');
+ checks++;{const st=await p.$eval('#code',e=>{e.setRangeText('2',e.value.length,e.value.length,'end');e.dispatchEvent(new Event('input'));return e.scrollTop;});if(st<100){fails++;console.log('FAIL typing jumps the code box to the top',st);}}
+ // more examples off to the right: the row fades there, and stops fading once you scroll to the end
+ checks++;if(!(await p.locator('#chips.more-right').count())){fails++;console.log('FAIL example row has no fade');}
+ await p.$eval('#chips',e=>{e.scrollLeft=e.scrollWidth;e.dispatchEvent(new Event('scroll'));});await p.waitForTimeout(100);
+ checks++;if(await p.locator('#chips.more-right').count()){fails++;console.log('FAIL example row still fades at its end');}
  // Ctrl+Enter runs the loop without the mouse, Cmd+Enter too, and plain Enter still makes a new line
  await p.fill('#code','x = 6\nforever: x = x × x\nshow x');await p.keyboard.press('Control+Enter');
  await p.waitForFunction(()=>document.querySelectorAll('#out .row').length>0,null,{timeout:15000});
