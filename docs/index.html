@@ -764,6 +764,7 @@ function lexLine(text, lineNo) {
     if (c === '≠') { push('!=', c); i++; continue; }
     if ('+/=<>():,^'.includes(c)) { push(c, c); i++; continue; }
     if (c === '.' && /[0-9]/.test(text[i + 1] || '')) throw new LangError('line ' + lineNo + ': there are no decimal points here. Numbers grow to the left, not the right, so 0.1 would be 1 ÷ 10, and nothing here can be divided by 10 (it has a 2 and a 5 in it). Try 1 / 3 or 1 / 7 instead');
+    if (c === '%') throw new LangError('line ' + lineNo + ": % isn't a mark here. Write  3 mod 2");
     throw new LangError('line ' + lineNo + ": I don't know the mark " + c);
   }
   return toks;
@@ -837,6 +838,9 @@ function parse(src) {
       }
       if (at('count')) { p++; const name = eat('name').v; eat('='); return { t: 'set', name, e: expr(), decl: 'count', line }; }
       if (at('name') && toks[p + 1] && toks[p + 1].t === '=') { const name = toks[p].v; p += 2; return { t: 'set', name, e: expr(), line }; }
+      if (at('name') && toks[p].v === 'print') throw new LangError('line ' + line + ": I don't know print. To see a value, write  show x");
+      if (at('name') && toks[p].v === 'while') throw new LangError('line ' + line + ": there's no while here. For a loop that runs past forever, write  forever: x = x × 2");
+      if (at('name') && toks[p + 1] && toks[p + 1].t === ':' && toks[p + 2] && toks[p + 2].t === '=') throw new LangError('line ' + line + ': use = to set a value, not :=');
       throw new LangError('line ' + line + ": I can't read this" + (toks[p] ? ' (at ' + toks[p].v + ')' : ''));
     }
     function expr() { return orE(); }
@@ -889,6 +893,7 @@ function parse(src) {
         if (at('(')) { p++; const a = expr(); eat(')'); if (!FUNCS[tk.v]) throw new LangError('line ' + L.line + ": I don't know " + tk.v + '( )'); return { t: 'fn', f: tk.v, a }; }
         return { t: 'var', name: tk.v, line: L.line };
       }
+      if (tk.t === '*') throw new LangError('line ' + L.line + ': write powers with ^, like 3 ^ 2');
       throw new LangError('line ' + L.line + ": I can't read " + tk.v + ' here');
     }
     while (p < toks.length) out.push(statement());
