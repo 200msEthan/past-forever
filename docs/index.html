@@ -20,6 +20,7 @@ body{color:var(--ink);font:16px/1.5 var(--sans);background:var(--wood) url(wood.
 button{font-family:inherit}
 .wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:22px;padding:0 max(16px,env(safe-area-inset-right,0px)) 56px max(16px,env(safe-area-inset-left,0px));box-sizing:border-box}
 :focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* the photo of the machine, with the name over the empty desk on its left */
 .top{position:relative;height:min(33.3vw,560px);min-height:360px;overflow:hidden;margin-bottom:28px;box-shadow:0 18px 36px rgba(0,0,0,.5)}
 .top img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 50%}
@@ -37,6 +38,7 @@ h1{font:700 52px/1 var(--cond);letter-spacing:.01em;text-transform:uppercase;mar
 .card{position:relative;color:var(--pink);background:var(--paper) url(paper.jpg) center/420px;padding:20px 24px 22px;
   background-image:url(paper.jpg),repeating-linear-gradient(transparent 0 31px,rgba(110,130,165,.26) 31px 32px);background-blend-mode:multiply;
   box-shadow:0 16px 28px rgba(0,0,0,.55),0 2px 3px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:14px}
+.card .dout:empty{margin-top:-14px}   /* stays on the page while empty, so screen readers already know it when the answer arrives */
 .card .count{display:flex;justify-content:space-between;align-items:baseline;font:600 12px var(--mono);letter-spacing:.06em;color:#857b6a;border-bottom:1.5px solid rgba(181,72,47,.55);padding-bottom:6px;text-transform:uppercase}
 .card .count span{color:var(--red)}
 .card .q{font:600 22px/1.32 var(--sans);margin:0}
@@ -52,7 +54,7 @@ h1{font:700 52px/1 var(--cond);letter-spacing:.01em;text-transform:uppercase;mar
   background:linear-gradient(#4b4845,#2e2c2a);padding:11px 16px 13px;text-align:left;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.17),inset 0 -3px 0 rgba(0,0,0,.45),0 3px 0 #1b1a19,0 5px 8px rgba(0,0,0,.4)}
 .k:active,.guess button:active:not(:disabled),.tour .nav button:active,.run:active,.chip:active,.key:active,.open:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 1px 0 #1b1a19,0 2px 3px rgba(0,0,0,.4)}
-.card .show,.run{background:linear-gradient(#ea7650,#c7502c);color:#fff4ec;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -3px 0 rgba(0,0,0,.3),0 3px 0 #7c2e18,0 5px 8px rgba(0,0,0,.4)}
+.card .show,.run{background:linear-gradient(#b8441f,#a8391a);color:#fff4ec;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -3px 0 rgba(0,0,0,.3),0 3px 0 #7c2e18,0 5px 8px rgba(0,0,0,.4)}
 .guess{display:flex;flex-wrap:wrap;gap:10px}
 .guess button{font-size:15px}
 .guess button:disabled{cursor:default;color:#9d978d}
@@ -202,7 +204,7 @@ textarea{display:block;width:100%;box-sizing:border-box;min-height:190px;resize:
     <p class="q">How does today's loop end? Guess, then it runs.</p>
     <div class="tcode"><pre id="dsrc"></pre></div>
     <div class="guess" id="dguess" role="group" aria-label="Your guess"></div>
-    <div class="dout" id="dout" hidden aria-live="polite"><p class="reveal" id="dreveal"></p><p class="hint" id="dwhy"></p></div>
+    <div class="dout" id="dout" aria-live="polite"></div>
     <p class="tscore" id="dscore" hidden></p>
     <button class="share" id="dshare" type="button" hidden>Share your score (no answer in it)</button>
     <div class="tcode"><button id="dedit" type="button" hidden>Change it and run it yourself</button></div>
@@ -2405,7 +2407,7 @@ function lampsInto(box, on) {
 }
 // a number on wheels, one digit each; the text inside stays exactly what the engine said
 function wheelsFor(text) {
-  const m = /^(…?)(\d{1,24})([^]*)$/.exec(text); if (!m) return null;
+  const m = /^(…?)(\d+)([^]*)$/.exec(text); if (!m || m[2].length > 60) return null;   // very long answers stay plain text
   const box = el('span', 'wheels');
   if (m[1]) box.appendChild(el('span', 'dots', m[1]));
   for (const ch of m[2]) box.appendChild(el('span', 'w', ch));
@@ -2753,9 +2755,11 @@ function dailyShow(n, guess) {
   const right = guess === end;
   if (!(n in dlog) && end) { dlog[n] = { guess, right }; try { localStorage.setItem('pf-daily', JSON.stringify(dlog)); } catch (e) {} }
   const word = { settles: 'It settles.', never: 'It never settles.', cant: "Past Forever can't see the end. It doesn't guess, and nor can it prove one." }[end] || 'It stopped: ' + (r.error || 'no answer');
-  $('dreveal').textContent = ''; $('dreveal').appendChild(el('strong', '', (!end ? '' : (n in dlog ? dlog[n].right : right) ? 'You called it. ' : 'Not this time. ')));
-  $('dreveal').append(word);
-  $('dwhy').textContent = l && l.why ? l.why : ''; $('dout').hidden = false;
+  // #dout is never hidden, only empty, so screen readers announce what is written into it
+  const rv = el('p', 'reveal'), why = el('p', 'hint'); rv.id = 'dreveal'; why.id = 'dwhy';
+  rv.appendChild(el('strong', '', (!end ? '' : (n in dlog ? dlog[n].right : right) ? 'You called it. ' : 'Not this time. ')));
+  rv.append(word); if (l) rv.appendChild(el('span', 'sr', ' ' + l.text));   // the wheels beside it are hidden from screen readers
+  why.textContent = l && l.why ? l.why : ''; $('dout').replaceChildren(rv, why);
   // the machine beside the card shows the same answer on its wheels and lamps
   // (an ending with no number, like never settles, leaves the wheels blank and lets the lamp say it)
   idleReset(end ? '' : 'It stopped: ' + (r.error || 'no answer')); const wh = l && wheelsFor(l.text); if (wh) $('iwheels').replaceChildren(wh);
@@ -2769,7 +2773,7 @@ function openDaily() {
   const n = dailyN = dayNo(); $('tour').hidden = true; $('answers').hidden = true; $('daily').hidden = false;
   idleReset('Guess first. The answer comes up here.'); syncIdle();
   $('dcount').textContent = "Today's loop #" + n; $('dsrc').textContent = dailySrc(n);
-  $('dout').hidden = true; $('dscore').hidden = true; $('dshare').hidden = true; $('dedit').hidden = true;
+  $('dout').replaceChildren(); $('dscore').hidden = true; $('dshare').hidden = true; $('dedit').hidden = true;
   guessButtons($('dguess'), ENDS.map(([, t]) => [t]), (j) => dailyShow(n, ENDS[j][0]));
   if (dlog[n]) dailyShow(n, dlog[n].guess);
   setHash('#today'); $('deck').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('daily').focus({ preventScroll: true });
