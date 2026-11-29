@@ -513,6 +513,21 @@ is(out('hunt c from 0 to 1:\n    hunt d from 0 to 0:\n        show d\n    show c
   has(sing, "startsWith(docs + path.sep)", 'tests/sing.js serves only files inside docs/ (uncontrolled path)');
 }
 
+// #30: a mistyped path gets one plain line, not a Node stack trace
+{
+  const cp = require('child_process');
+  const cli = path.join(__dirname, '..', 'cli.js');
+  const missing = path.join(__dirname, 'examples', 'no-such-program.txt');
+  const r1 = cp.spawnSync(process.execPath, [cli, missing], { encoding: 'utf8' });
+  is(r1.status, 1, 'cli: missing file exits 1');
+  is(r1.stdout, '', 'cli: missing file prints nothing on stdout');
+  is(r1.stderr, "can't open " + missing + ': no such file\n', 'cli: missing file gets one plain line');
+  const folder = path.join(__dirname, '..', 'examples');
+  const r2 = cp.spawnSync(process.execPath, [cli, folder], { encoding: 'utf8' });
+  is(r2.status, 1, 'cli: folder exits 1');
+  is(r2.stdout, '', 'cli: folder prints nothing on stdout');
+  is(r2.stderr, folder + ' is a folder: name one program, like examples/graham.txt\n', 'cli: folder gets one plain line');
+}
 // #47 regression: a stopped program keeps its answers on stdout and puts the stop reason on stderr
 {
   const cp = require('child_process'), os = require('os');
