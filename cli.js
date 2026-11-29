@@ -1,17 +1,23 @@
 #!/usr/bin/env node
 const F = require('./forever.js'), fs = require('fs');
 const args = process.argv.slice(2), why = args.includes('--why');
+const usage = 'use: node cli.js program.txt [--why] [--wav song.wav]\n     node cli.js - [--why]   (reads the program from stdin)';
+if (args.includes('--help') || args.includes('-h')) { console.log(usage); process.exit(0); }
 const wi = args.indexOf('--wav'), wavOut = wi >= 0 ? args[wi + 1] : null;
-const file = args.find((a, i) => !a.startsWith('--') && !(wi >= 0 && i === wi + 1));
-if (!file || (wi >= 0 && !wavOut)) { console.log('use: node cli.js program.txt [--why] [--wav song.wav]'); process.exit(1); }
+// #35: a mistyped flag stops with one plain line instead of being ignored
+const unknown = args.find((a, i) => a.startsWith('-') && a !== '-' && a !== '--why' && a !== '--wav' && !(wi >= 0 && i === wi + 1));
+if (unknown) { console.error("I don't know the flag " + unknown + '. Try --why or --wav song.wav'); process.exit(1); }
+const file = args.find((a, i) => (a === '-' || !a.startsWith('-')) && !(wi >= 0 && i === wi + 1));
+if (!file || (wi >= 0 && !wavOut)) { console.log(usage); process.exit(1); }
 // #30: a mistyped path gets one plain line, not a Node stack trace
 let src;
 try {
-  if (fs.statSync(file).isDirectory()) {
+  // #35: "-" reads the program from a pipe, like  printf 'show 1 / 7' | node cli.js -
+  if (file === '-') src = fs.readFileSync(0, 'utf8');
+  else if (fs.statSync(file).isDirectory()) {
     console.error(file + ' is a folder: name one program, like examples/graham.txt');
     process.exit(1);
-  }
-  src = fs.readFileSync(file, 'utf8');
+  } else src = fs.readFileSync(file, 'utf8');
 } catch (err) {
   if (err.code === 'ENOENT') {
     console.error("can't open " + file + ': no such file');

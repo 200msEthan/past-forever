@@ -550,5 +550,24 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   }
 }
 
+// #35: "-" reads the program from a pipe; a mistyped flag stops; --help prints the usage
+{
+  const cp = require('child_process'), cli = path.join(__dirname, '..', 'cli.js');
+  const run = (args, input) => cp.spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', input });
+  const piped = run(['-'], 'x = 1 / 7\nshow x\n');
+  is(piped.status, 0, 'cli: a piped program exits 0');
+  is(piped.stdout, out('x = 1 / 7\nshow x') + '\n', 'cli: "-" reads the program from stdin');
+  const pipedWhy = run(['-', '--why'], 'show 1 / 7');
+  is(pipedWhy.status, 0, 'cli: "-" works with --why');
+  has(pipedWhy.stdout, out('show 1 / 7'), 'cli: "-" with --why still prints the answer');
+  const typo = run([path.join(__dirname, '..', 'examples', 'graham.txt'), '--wy']);
+  is(typo.status, 1, 'cli: an unknown flag exits 1');
+  is(typo.stdout, '', 'cli: an unknown flag runs nothing');
+  is(typo.stderr, "I don't know the flag --wy. Try --why or --wav song.wav\n", 'cli: an unknown flag gets one plain line');
+  const help = run(['--help']);
+  is(help.status, 0, 'cli: --help exits 0');
+  has(help.stdout, 'use: node cli.js program.txt', 'cli: --help prints the usage');
+}
+
 console.log(bad ? 'FAILED: ' + bad + ' of ' + n + ' checks' : 'ok: ' + n + ' checks');
 process.exit(bad ? 1 : 0);
