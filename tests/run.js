@@ -513,5 +513,20 @@ is(out('hunt c from 0 to 1:\n    hunt d from 0 to 0:\n        show d\n    show c
   has(sing, "startsWith(docs + path.sep)", 'tests/sing.js serves only files inside docs/ (uncontrolled path)');
 }
 
+// #47 regression: a stopped program keeps its answers on stdout and puts the stop reason on stderr
+{
+  const cp = require('child_process'), os = require('os');
+  const prog = path.join(os.tmpdir(), 'past-forever-cli-stop-' + process.pid + '.txt');
+  fs.writeFileSync(prog, 'x = 5\nshow x\nshow y');
+  try {
+    const r = cp.spawnSync(process.execPath, [path.join(__dirname, '..', 'cli.js'), prog], { encoding: 'utf8' });
+    is(r.status, 1, 'cli: a stopped program exits 1');
+    is(r.stdout, '5\n', 'cli: the answered line stays on stdout, the stopped line does not');
+    is(r.stderr, 'stopped: line 3: y has no value yet\n', 'cli: the stop reason goes to stderr');
+  } finally {
+    fs.unlinkSync(prog);
+  }
+}
+
 console.log(bad ? 'FAILED: ' + bad + ' of ' + n + ' checks' : 'ok: ' + n + ' checks');
 process.exit(bad ? 1 : 0);
