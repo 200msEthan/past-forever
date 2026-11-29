@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit review settings. Kept quiet on purpose: real bugs over nitpicks.
+language: "en-US"
+early_access: false
+tone_instructions: "Plain, short, friendly US English. Point out real bugs and risks first. Skip style nitpicks."
+reviews:
+  profile: "chill"
+  request_changes_workflow: false
+  high_level_summary: true
+  collapse_walkthrough: true
+  changed_files_summary: false
+  sequence_diagrams: false
+  estimate_code_review_effort: false
+  assess_linked_issues: true
+  related_issues: false
+  related_prs: false
+  suggested_labels: false
+  suggested_reviewers: false
+  poem: false
+  in_progress_fortune: false
+  review_status: true
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    - "!docs/index.html"
+  path_instructions:
+    - path: "forever.js"
+      instructions: >-
+        A wrong "proved" is the worst bug this project can have. Flag any path that can print
+        proved, settles or never settles without a rule that really proves it; when unsure the
+        answer must be "can't see the end". No dependencies, and the file must never contain
+        "</script".
+    - path: "tests/**"
+      instructions: >-
+        Flag any changed expected output, new referee seed, fewer loops, smaller digit counts or
+        skipped families. Those weaken the checks.
+chat:
+  auto_reply: true
