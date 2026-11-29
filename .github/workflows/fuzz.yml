@@ -1,0 +1,56 @@
+name: fuzz
+
+# Weekly bug hunt with fresh random seeds, so every week tries loops no test has tried before:
+#   - tests/fuzz.js: random programs; the engine may answer or refuse, but must never throw or hang
+#   - the referee with a new seed: every "settles" / "never settles" checked against plain arithmetic
+#   - the second opinion with a new seed: the Python checker re-proves 300 random answers
+# The pull request checks keep their fixed seeds; this only adds. A find opens one issue (label "fuzz") with the
+# seed to rerun it, and no new issue while that one is open.
+on:
+  schedule:
+    - cron: "41 6 * * 3"   # Wednesdays 06:41 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  hunt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with: { node-version: 20 }
+      - name: hunt
+        id: hunt
+        shell: bash
+        run: |
+          seed=$(( RANDOM * 32768 + RANDOM ))
+          echo "seed=$seed" >> "$GITHUB_OUTPUT"
+          fail=0
+          node tests/fuzz.js 600 "$seed" > fuzz.log 2>&1 || fail=1
+          REFEREE_SEED=$seed node tests/referee.js 3000 > referee.log 2>&1 || fail=1
+          node tests/certify_gen.js 300 "$seed" > answers.jsonl || fail=1
+          python3 tests/certify.py < answers.jsonl > certify.log 2>&1 || fail=1
+          for f in fuzz.log referee.log certify.log; do echo "== $f"; tail -40 "$f"; done | tee -a summary.log
+          echo "fail=$fail" >> "$GITHUB_OUTPUT"
+          exit $fail
+      - name: open one issue for the find
+        if: failure() && steps.hunt.outputs.fail == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SEED: ${{ steps.hunt.outputs.seed }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create fuzz --repo "$REPO" --color d93f0b --description "Found by the weekly fuzz run" 2>/dev/null || true
+          if [ "$(gh issue list --repo "$REPO" --label fuzz --state open --json number --jq length)" != "0" ]; then
+            echo "a fuzz issue is already open: not opening another"; exit 0; fi
+          { echo "The weekly fuzz run found something (seed $SEED). Run: $RUN"; echo; echo '```'; tail -90 summary.log; echo '```'; echo;
+            echo "Rerun locally: \`node tests/fuzz.js 600 $SEED\`, \`REFEREE_SEED=$SEED node tests/referee.js 3000\`, \`node tests/certify_gen.js 300 $SEED | python3 tests/certify.py\`"; } > body.md
+          gh issue create --repo "$REPO" --label fuzz --title "fuzz: weekly run found a problem (seed $SEED)" --body-file body.md

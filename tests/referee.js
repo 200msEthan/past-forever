@@ -2,7 +2,8 @@
 // Brute force works on the last D digits exactly; it is a check, not a proof.  Usage: node tests/referee.js [loops]
 const F = require('../forever.js');
 const LOOPS = Number(process.argv[2] || 3000);
-let seed = 20261116; const rnd = (k) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % k; };
+// REFEREE_SEED is only for the weekly fuzz run (.github/workflows/fuzz.yml); the pull request check keeps this seed
+let seed = Number(process.env.REFEREE_SEED || 20261116); const rnd = (k) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % k; };
 const lit = (v) => (v < 0n ? '(0 − ' + -v + ')' : String(v));
 const pick = (xs) => xs[rnd(xs.length)];
 const small = () => BigInt(rnd(21) - 10);
