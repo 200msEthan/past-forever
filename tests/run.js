@@ -591,6 +591,26 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   has(stop, "github.actor != 'dependabot[bot]'", 'auto-merge: a push by someone else switches it back off');
   has(stop, 'gh pr merge --disable-auto "$PR_URL"', 'auto-merge: switching it off uses --disable-auto');
   has(flow, 'group: dependabot-auto-merge-${{ github.event.pull_request.number }}', 'auto-merge: one run per pull request at a time');
+  has(flow, '  queue: max\n', 'auto-merge: a waiting stop run is never replaced by a newer pending run');
+  // CodeRabbit on bite#286: `if [ "$(gh api ...)" = true ]` hid a failed lookup, so the stop job passed as
+  // "already off". Run each job's step with a fake gh whose API calls fail: the job must fail and merge nothing.
+  if (process.platform !== 'win32') {
+    const cp = require('child_process'), os = require('os');
+    const step = (job) => flow.split('\n  ' + job + ':\n')[1].split('\n  stop-auto-merge:\n')[0]
+      .split('      - run: |\n')[1].split('\n').map((l) => l.slice(10)).join('\n') + '\n';
+    for (const job of ['auto-merge', 'stop-auto-merge']) {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pf-gh-')), log = path.join(dir, 'gh.log');
+      fs.writeFileSync(path.join(dir, 'gh'), '#!/bin/sh\necho "$*" >> "$GH_LOG"\n[ "$1" = api ] && exit 1\nexit 0\n', { mode: 0o755 });
+      const env = Object.assign({}, process.env, { PATH: dir + path.delimiter + process.env.PATH, GH_LOG: log, HEAD_SHA: 'abc123',
+        PR_API: 'https://api.github.com/repos/o/r/pulls/1', PR_URL: 'https://github.com/o/r/pull/1',
+        BRANCH: 'dependabot/github_actions/actions-dd39455b1f' });
+      const r = cp.spawnSync('bash', ['-c', step(job)], { env, encoding: 'utf8' });
+      const calls = fs.existsSync(log) ? fs.readFileSync(log, 'utf8') : '';
+      is(r.status !== 0, true, 'auto-merge: a failed gh api call fails ' + job);
+      is(calls.startsWith('api ') && !calls.includes('pr merge'), true, 'auto-merge: ' + job + ' merges nothing after a failed lookup');
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
   has(stop, 'if [ "$state" = "$HEAD_SHA true" ]; then', 'auto-merge: a stop only acts on its own push');
 }
 
