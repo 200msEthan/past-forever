@@ -580,6 +580,18 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   has(flow, 'gh pr merge --auto --squash', 'auto-merge: it only switches auto-merge on');
   is(/uses:/.test(flow), false, 'auto-merge: it runs no actions and checks out no code');
   has(deps, '\n      actions:', 'auto-merge: dependabot.yml still names the actions group');
+  const gate = flow.split('if: >-')[1].split('runs-on:')[0];
+  has(gate, "github.event.pull_request.base.ref == 'main'", 'auto-merge: only pull requests into main');
+  has(gate, "github.actor == 'dependabot[bot]'", 'auto-merge: only when Dependabot itself pushed last');
+  has(flow, 'gh pr merge --auto --squash --match-head-commit "$HEAD_SHA" "$PR_URL"', 'auto-merge: pinned to the commit Dependabot pushed');
+  has(flow, 'HEAD_SHA: ${{ github.event.pull_request.head.sha }}', 'auto-merge: the pin comes from the event');
+  has(flow, 'types: [opened, synchronize]', 'auto-merge: a reopen is not a push');
+  has(flow, 'if [ "$now" != "$HEAD_SHA main" ]; then', 'auto-merge: rechecks head and base before switching it on');
+  const stop = flow.split('stop-auto-merge:')[1] || '';
+  has(stop, "github.actor != 'dependabot[bot]'", 'auto-merge: a push by someone else switches it back off');
+  has(stop, 'gh pr merge --disable-auto "$PR_URL"', 'auto-merge: switching it off uses --disable-auto');
+  has(flow, 'group: dependabot-auto-merge-${{ github.event.pull_request.number }}', 'auto-merge: one run per pull request at a time');
+  has(stop, 'if [ "$state" = "$HEAD_SHA true" ]; then', 'auto-merge: a stop only acts on its own push');
 }
 
 console.log(bad ? 'FAILED: ' + bad + ' of ' + n + ' checks' : 'ok: ' + n + ' checks');
