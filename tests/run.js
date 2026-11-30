@@ -569,5 +569,18 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   has(help.stdout, 'use: node cli.js program.txt', 'cli: --help prints the usage');
 }
 
+// ── Dependabot auto-merge: minor/patch action updates merge by themselves, major ones wait for a person
+{
+  const flow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'dependabot-auto-merge.yml'), 'utf8');
+  const deps = fs.readFileSync(path.join(__dirname, '..', '.github', 'dependabot.yml'), 'utf8');
+  const pat = new RegExp(flow.match(/\[\[ "\$BRANCH" =~ (\S+) \]\]/)[1]);
+  is(pat.test('dependabot/github_actions/actions-dd39455b1f'), true, 'auto-merge: the minor/patch actions group (#65)');
+  is(pat.test('dependabot/github_actions/actions-major-9b61906d8b'), false, 'auto-merge: a major update waits for a person');
+  is(pat.test('dependabot/github_actions/checkout-7.0.0'), false, 'auto-merge: an ungrouped update waits for a person');
+  has(flow, 'gh pr merge --auto --squash', 'auto-merge: it only switches auto-merge on');
+  is(/uses:/.test(flow), false, 'auto-merge: it runs no actions and checks out no code');
+  has(deps, '\n      actions:', 'auto-merge: dependabot.yml still names the actions group');
+}
+
 console.log(bad ? 'FAILED: ' + bad + ' of ' + n + ' checks' : 'ok: ' + n + ' checks');
 process.exit(bad ? 1 : 0);
