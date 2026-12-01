@@ -644,5 +644,49 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   has(stop, 'if [ "$state" = "$HEAD_SHA true" ]; then', 'auto-merge: a stop only acts on its own push');
 }
 
+// ── translated READMEs (docs/i18n): all linked both ways, and every code block in a translation is, whole, one of
+// README.md's code blocks, so changing a command or an answer in the English README fails here until they follow
+{
+  const root = path.join(__dirname, '..'), dir = path.join(root, 'docs', 'i18n'), link = /\]\(([^)\s]+)\)/g;
+  // fenced blocks by the CommonMark rule: opened by N backticks (or tildes), closed by a line of at least N of the
+  // same marker and nothing else; a block left open, or an indented opening fence (CommonMark would dedent its
+  // body), throws
+  const blocks = (t) => {
+    const found = []; let fence = null, body = null;
+    for (const line of t.split(/\r?\n/)) {
+      if (fence === null) { const m = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line); if (m && !(m[1][0] === '`' && m[2].includes('`'))) { if (line[0] === ' ') throw new Error('an indented code fence: start it at the left edge'); fence = m[1]; body = []; } }
+      else if (new RegExp('^ {0,3}' + (fence[0] === '`' ? '`' : '~') + '{' + fence.length + ',}[ \\t]*$').test(line)) { found.push(body.join('\n')); fence = null; }
+      else body.push(line);
+    }
+    if (fence !== null) throw new Error('a code block is never closed');
+    return found;
+  };
+  const links = (t) => [...t.matchAll(link)].map((m) => m[1]);
+  const stale = (translation, eng) => { const known = new Set(blocks(eng)); return blocks(translation).filter((b) => !known.has(b)); };
+  const eg = '```\nx = 5\nforever: x = x × x\nshow x\n```\n';
+  is(stale(eg, eg).length, 0, 'i18n: an unchanged block is not stale');
+  is(JSON.stringify(stale('```\nx = 5\nforever: x = x × x\n```\n', eg)), JSON.stringify(['x = 5\nforever: x = x × x']), 'i18n: a shortened block is stale');
+  is(stale(eg, eg.replace('show x', 'show x + 1')).length, 1, 'i18n: a block the English README changed is stale');
+  is(JSON.stringify(blocks('```\ngood\n```~\nbad\n```\n')), JSON.stringify(['good\n```~\nbad']), 'i18n: a mixed marker line does not close a block');
+  is(JSON.stringify(blocks('``````\ngood\n``````\n~~~\na\n~~~~\n')), JSON.stringify(['good', 'a']), 'i18n: long and tilde fences work');
+  is(JSON.stringify(blocks('````\nx = 5\n```\nshow 999\n````\n')), JSON.stringify(['x = 5\n```\nshow 999']), 'i18n: a 4-backtick block only closes on 4 or more');
+  is(blocks('```node cli.js```\n').length, 0, 'i18n: ```x``` on one line is inline code, not a fence');
+  is(blocks('```\n  show x\n```\n')[0] === blocks('```\nshow x\n```\n')[0], false, 'i18n: indentation inside a block counts');
+  let threw = false; try { blocks('```\nnever closed\n'); } catch (e) { threw = true; }
+  is(threw, true, 'i18n: an unclosed block is an error');
+  threw = false; try { blocks('  ```\n  show x\n  ```\n'); } catch (e) { threw = true; }
+  is(threw, true, 'i18n: an indented fence is an error, since CommonMark would dedent its body');
+  const english = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+  const codes = fs.readdirSync(dir).filter((f) => /^README\..+\.md$/.test(f)).map((f) => f.slice(7, -3)).sort();
+  is(codes.length >= 6, true, 'i18n: at least 6 translated READMEs');
+  is([...new Set(links(english).filter((d) => d.includes('i18n')))].sort().join(' '), codes.map((c) => 'docs/i18n/README.' + c + '.md').join(' '), 'i18n: README.md links every translation');
+  for (const c of codes) {
+    const text = fs.readFileSync(path.join(dir, 'README.' + c + '.md'), 'utf8');
+    const want = ['../../README.md'].concat(codes.filter((x) => x !== c).map((x) => 'README.' + x + '.md'));
+    is(links(text.split('\n')[2]).sort().join(' '), want.sort().join(' '), 'i18n: README.' + c + '.md links English and all the others');
+    is(JSON.stringify(stale(text, english)), '[]', 'i18n: every code block in README.' + c + '.md is one of README.md\'s');
+  }
+}
+
 console.log(bad ? 'FAILED: ' + bad + ' of ' + n + ' checks' : 'ok: ' + n + ' checks');
 process.exit(bad ? 1 : 0);
