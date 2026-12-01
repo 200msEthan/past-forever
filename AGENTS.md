@@ -51,3 +51,17 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) first. It applies to you too.
 - The README's numbers (checks, referee answers) are claims. If your change moves them, update them.
 - Write the pull request title as a short [Conventional Commit](https://www.conventionalcommits.org/), and add an
   `Assisted-by: <tool>` line.
+
+## Pull requests
+
+- Want an issue? Comment on it first to say you're taking it, so two people don't do the same work.
+- CI runs more than the two commands above: `python3 page/build.py` (and fails if `docs/index.html` or
+  `docs/sing.html` changes), plus second-opinion checkers like `node tests/liars.js`, `python3 tests/magnets.py`
+  and `node tests/certify_gen.js 300 2027 | python3 tests/certify.py`. The full list is in
+  `.github/workflows/test.yml`. If one fails on your pull request, run that line yourself.
+- A conflict in `docs/index.html`: never merge it by hand. Take `main`'s copy, run `python3 page/build.py`
+  again, and commit the result.
+- After you open the pull request, read every bot comment, not just the first one: CI and CodeRabbit (its full
+  review can land minutes after its first pass). Fix what's real or reply saying why not. Push your fixes in one
+  commit, not a drip of small ones.
+- Pull requests are squash-merged, so your branch's commit history doesn't need to be tidy.
