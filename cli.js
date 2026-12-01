@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 const F = require('./forever.js'), fs = require('fs');
-const args = process.argv.slice(2), why = args.includes('--why');
-const usage = 'use: node cli.js program.txt [--why] [--wav song.wav]\n     node cli.js - [--why]   (reads the program from stdin)';
+const args = process.argv.slice(2), why = args.includes('--why'), json = args.includes('--json');
+const usage = 'use: node cli.js program.txt [--why] [--json] [--wav song.wav]\n     node cli.js - [--why] [--json]   (reads the program from stdin)\n     --json prints one JSON object: {"lines": [{"text", "why", "sing"?}], "error"}';
 if (args.includes('--help') || args.includes('-h')) { console.log(usage); process.exit(0); }
 const wi = args.indexOf('--wav'), wavOut = wi >= 0 ? args[wi + 1] : null;
 // #35: a mistyped flag stops with one plain line instead of being ignored
-const unknown = args.find((a, i) => a.startsWith('-') && a !== '-' && a !== '--why' && a !== '--wav' && !(wi >= 0 && i === wi + 1));
-if (unknown) { console.error("I don't know the flag " + unknown + '. Try --why or --wav song.wav'); process.exit(1); }
+const unknown = args.find((a, i) => a.startsWith('-') && a !== '-' && a !== '--why' && a !== '--json' && a !== '--wav' && !(wi >= 0 && i === wi + 1));
+if (unknown) { console.error("I don't know the flag " + unknown + '. Try --why, --json or --wav song.wav'); process.exit(1); }
 const file = args.find((a, i) => (a === '-' || !a.startsWith('-')) && !(wi >= 0 && i === wi + 1));
 if (!file || (wi >= 0 && !wavOut)) { console.log(usage); process.exit(1); }
+// #48: --json is for programs that read the answer; a .wav file is for people, so the two don't mix
+if (json && wi >= 0) { console.error('--json and --wav do not go together: run them one at a time'); process.exit(1); }
 // #30: a mistyped path gets one plain line, not a Node stack trace
 let src;
 try {
@@ -26,6 +28,17 @@ try {
   throw err;
 }
 const result = F.run(src, { why });
+if (json) {
+  // #48: one JSON object on stdout. env holds engine objects, so it stays out; a sing line keeps its digits.
+  const lines = result.lines.map((l) => {
+    const o = { text: l.text, why: l.why || null };
+    if (l.sing) o.sing = { digits: l.sing.digits };
+    return o;
+  });
+  console.log(JSON.stringify({ lines, error: result.error }, null, 2));
+  if (result.error) process.exitCode = 1;
+  return;
+}
 for (const line of result.lines) {
   console.log(line.text + (why && line.why ? '\n    why: ' + line.why : ''));
 }

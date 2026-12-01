@@ -11,6 +11,9 @@ node cli.js examples/search.txt --why       # no (proved): no square ends in 7, 
 ```
 
 `--why` prints the rule behind each `proved`, so you can check the reasoning, not just the answer.
+Reading the answers from a program? `node cli.js program.txt --json` prints one JSON object instead:
+`{"lines": [{"text", "why", "sing"}], "error"}`. `error` is `null` when the program finishes, a `sing` line
+keeps its digits under `sing.digits`, and the exit code is 1 when there's an error, the same as without `--json`.
 
 Then the dare. **Pick the claim here you think is most likely false and check it yourself**, with your own
 arithmetic, not our tests. Python's `pow(3, e, 10**k)` is enough for most of them. Write your own loops too:
