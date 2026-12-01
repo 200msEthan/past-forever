@@ -1,5 +1,7 @@
 # Past Forever
 
+<p align="center"><a href="https://connabyss.github.io/past-forever/"><img src="media/playground.gif" width="752" alt="Recorded in the playground: typing x = 1 / 7 and pressing Run gives …857142857143, and x × 7 gives exactly 1. Then x = 5, forever: x = x × x lights the Settles lamp and gives …918212890625."></a></p>
+
 **Write a loop that never ends. Get its answer anyway, exactly.** This loop never stops, and the program runs on past it:
 
 ```
