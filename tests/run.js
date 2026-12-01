@@ -563,10 +563,40 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   const typo = run([path.join(__dirname, '..', 'examples', 'graham.txt'), '--wy']);
   is(typo.status, 1, 'cli: an unknown flag exits 1');
   is(typo.stdout, '', 'cli: an unknown flag runs nothing');
-  is(typo.stderr, "I don't know the flag --wy. Try --why or --wav song.wav\n", 'cli: an unknown flag gets one plain line');
+  is(typo.stderr, "I don't know the flag --wy. Try --why, --json or --wav song.wav\n", 'cli: an unknown flag gets one plain line');
   const help = run(['--help']);
   is(help.status, 0, 'cli: --help exits 0');
   has(help.stdout, 'use: node cli.js program.txt', 'cli: --help prints the usage');
+}
+
+// #48: --json prints one JSON object that a program can read, for answers, errors and sing lines
+{
+  const cp = require('child_process'), cli = path.join(__dirname, '..', 'cli.js');
+  const run = (args, input) => cp.spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', input });
+  const parse = (r) => { try { return JSON.parse(r.stdout); } catch (e) { return null; } };
+  const ok = run(['-', '--json'], 'x = 5\nforever: x = x × x\nshow x\n');
+  const okJ = parse(ok);
+  is(ok.status, 0, 'cli --json: a program that finishes exits 0');
+  is(okJ !== null, true, 'cli --json: stdout is valid JSON');
+  is(okJ && okJ.lines.map((l) => l.text).join('|'), '…918212890625', 'cli --json: the answer is under lines[].text');
+  is(okJ && typeof okJ.lines[0].why, 'string', 'cli --json: each line keeps its why');
+  is(okJ && okJ.error, null, 'cli --json: error is null when the program finishes');
+  is(okJ && Object.keys(okJ).join(','), 'lines,error', 'cli --json: only lines and error go out, not env');
+  const bad = run(['-', '--json'], 'x = 5\nforever: x = x × x\nshow x\nshow y\n');
+  const badJ = parse(bad);
+  is(bad.status, 1, 'cli --json: a program that stops with an error still exits 1');
+  is(badJ !== null, true, 'cli --json: stdout is valid JSON when the program stops early');
+  is(badJ && badJ.error, 'line 4: y has no value yet', 'cli --json: the error is under error');
+  is(badJ && badJ.lines.length, 1, 'cli --json: lines shown before the error are kept');
+  is(bad.stderr, '', 'cli --json: the error goes in the JSON, not on stderr');
+  const song = parse(run(['-', '--json'], 'x = 1 / 7\nsing 12 digits of x\n'));
+  is(song && song.lines[0].sing && song.lines[0].sing.digits, '857142857143', 'cli --json: a sing line keeps its digits under sing.digits');
+  is(song && 'sing' in okJ.lines[0], false, 'cli --json: only sing lines carry sing');
+  const wav = run([path.join(__dirname, '..', 'examples', 'graham.txt'), '--json', '--wav', 'x.wav']);
+  is(wav.status, 1, 'cli --json: --json with --wav is refused');
+  is(wav.stdout, '', 'cli --json: --json with --wav runs nothing');
+  has(wav.stderr, '--json and --wav do not go together', 'cli --json: --json with --wav gets one plain line');
+  has(run(['--help']).stdout, '--json', 'cli: --help names --json');
 }
 
 // ── Dependabot auto-merge: minor/patch action updates merge by themselves, major ones wait for a person
