@@ -43,11 +43,11 @@ jobs:
           gh pr list --repo "$REPO" --state open --limit 100 --json number,title,files \
             --jq '.[] | "#\(.number) \(.title): \([.files[].path] | join(", "))"' > "$RUNNER_TEMP/open_prs.txt"
           echo "open pull requests and the files they change:"; cat "$RUNNER_TEMP/open_prs.txt"
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         if: steps.gate.outputs.go == 'true'
         with:
           fetch-depth: 50
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         if: steps.gate.outputs.go == 'true'
         with:
           node-version: 20
