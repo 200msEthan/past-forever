@@ -1,0 +1,8 @@
+# 1 ÷ 13 by Newton's loop: x = x × (2 − 13 × x) settles on …923076923077.
+# Start at 7, because 13 × 7 = 91 ends in 1.
+# Check it with a calculator: take the last 8 digits, 76923077, and multiply by 13.
+# You get 1000000001, which ends in 00000001. So as far as the last 8 digits can tell, x × 13 is 1.
+x = 7
+forever: x = x × (2 − 13 × x)
+show x
+show x × 13

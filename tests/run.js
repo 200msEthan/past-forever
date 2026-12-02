@@ -10,6 +10,7 @@ const ex = (f) => out(fs.readFileSync(path.join(__dirname, '..', 'examples', f),
 is(ex('own_square.txt'), '…918212890625\nyes  (proved)', 'ex1');
 is(ex('minus_one.txt'), '…999999999999  (this is -1)\n0', 'ex2');
 is(ex('one_third.txt'), '…666666666667  (this is 1/3)\n1', 'ex3');
+is(ex('one_thirteenth.txt'), '…923076923077  (this is 1/13)\n1', 'ex 1/13');
 is(ex('past_forever.txt'), 'forever + 1\nforever × 2', 'ex4');
 is(ex('search.txt'), "no  (proved)\ncan't see the end", 'ex5');
 
@@ -29,6 +30,13 @@ is(out('x = 25\nforever: x = x × x\nshow 30 digits of x'), pad(powmod(5n, 2n **
   let x = 3n; for (let i = 0; i < 60; i++) x = ((x * (2n - 7n * x)) % m + m) % m;
   is((x * 7n) % m, 1n, 'self-check of the checker');
   is(out('x = 3\nforever: x = x × (2 − 7 × x)\nshow 50 digits of x'), pad(x, 50) + '  (this is 1/7)', '1/7 by a loop');
+}
+{ // 1/13 by a loop: x = x × (2 − 13x), start 7 (13×7 = 91). Against 13⁻¹ mod 10^k by Euler: 13^(φ(10^k) − 1), φ(10^k) = 4·10^(k−1)
+  for (const k of [8, 30, 60]) {
+    const m = 10n ** BigInt(k), inv = powmod(13n, 4n * 10n ** BigInt(k - 1) - 1n, m);
+    is((inv * 13n) % m, 1n, `self-check of the 1/13 checker at ${k} digits`);
+    is(out(`x = 7\nforever: x = x × (2 − 13 × x)\nshow ${k} digits of x`), pad(inv, k) + '  (this is 1/13)', `1/13 by a loop, ${k} digits`);
+  }
 }
 { // sum of all factorials 1! + 2! + 3! + ...
   const m = 10n ** 40n; let s = 0n, f = 1n; for (let k = 1n; k <= 400n; k++) { f = f * k % m; s = (s + f) % m; }
