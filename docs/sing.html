@@ -502,6 +502,28 @@ function hugeSize(d) {                // d is about log10 of the number
   if (d < 1e15) return 'with about ' + Math.floor(d + 1).toLocaleString('en-US') + ' digits';
   return 'with more than 10^' + Math.floor(Math.log10(d)) + ' digits';
 }
+// the why of a test on plain numbers: the names, their values, and the result, like  idle (3) > 2  or  moved (4) is not 0
+function sideText(e, v) {
+  const plain = v.k === 'num' ? showPlain(v) : v.k === 'bool' ? (v.v ? 'yes' : 'no') : null;
+  if (e.t === 'num' || e.t === 'bool' || plain === null) return plain ?? (e.t === 'var' ? e.name : 'it');
+  return (e.t === 'var' ? e.name : 'it') + ' (' + plain + ')';
+}
+const OPS = { '<': '<', '>': '>', '<=': '≤', '>=': '≥', '=': '=', '!=': '≠' };
+const NEG = { '<': '>=', '>': '<=', '<=': '>', '>=': '<', '=': '!=', '!=': '=' };
+const WHY_MAX = 400;               // a why built from many tests stops growing here, so loops can't blow it up
+const capWhy = (w) => (w && w.length > WHY_MAX ? w.slice(0, WHY_MAX) + '…' : w);
+function testWhy(r, e, a, b, op) {
+  if (r.k !== 'bool' || r.why || (a.k !== 'num' && a.k !== 'bool') || (b.k !== 'num' && b.k !== 'bool')) return r;
+  const l = sideText(e.a, a), rt = sideText(e.b, b);
+  return { ...r, why: r.v ? l + ' ' + OPS[op] + ' ' + rt : op === '=' ? l + ' is not ' + rt : l + ' is not ' + OPS[op] + ' ' + rt, test: { l, r: rt, op } };
+}
+function inputValue(name, raw) {
+  const t = String(raw).trim();
+  const why = 'given from outside: ' + name + ' = ' + t;
+  if (/^-?[0-9]+$/.test(t)) return num(Q(BigInt(t)), why);
+  if (t === 'yes' || t === 'no') return bool(t === 'yes', why);
+  throw new LangError(name + '=' + t + ': an input must be a whole number, yes or no');
+}
 function whyText(v) {
   if (v.k === 'restless') return v.desc;
   if (v.k === 'unknown') return v.desc;
@@ -601,6 +623,12 @@ function parse(src) {
         return { t: 'sing', e: expr(), line };
       }
       if (at('count')) { p++; const name = eat('name').v; eat('='); return { t: 'set', name, e: expr(), decl: 'count', line }; }
+      // input fans = 7 : a number that comes from outside the program (--set fans=41); 7 stands in when nothing is given
+      if (at('name') && toks[p].v === 'input' && toks[p + 1] && toks[p + 1].t === 'name') {
+        p++; const name = eat('name').v; let e = null;
+        if (at('=')) { p++; e = expr(); }
+        return { t: 'input', name, e, line };
+      }
       if (at('name') && toks[p + 1] && toks[p + 1].t === '=') { const name = toks[p].v; p += 2; return { t: 'set', name, e: expr(), line }; }
       if (at('name') && toks[p].v === 'print') throw new LangError('line ' + line + ": I don't know print. To see a value, write  show x");
       if (at('name') && toks[p].v === 'while') throw new LangError('line ' + line + ": there's no while here. For a loop that runs past forever, write  forever: x = x × 2");
@@ -683,7 +711,11 @@ const FUNCS = {
 const LIMITS = { steps: 4000, size: 10n ** 2500n, ms: 1500, orbit: 200000, huntMs: 15000, repeatMs: 15000 };
 
 class Machine {
-  constructor(opts = {}) { this.env = new Map(); this.counts = new Set(); this.out = []; this.quiet = 0; this.limits = { ...LIMITS, ...opts }; }
+  constructor(opts = {}) {
+    const { inputs, ...limits } = opts;
+    this.env = new Map(); this.counts = new Set(); this.out = []; this.quiet = 0; this.limits = { ...LIMITS, ...limits };
+    this.inputs = Object.assign(Object.create(null), inputs); this.inputsRead = new Set(); this.because = [];
+  }
   emit(text, why) { if (!this.quiet) this.out.push({ text, why }); }
   get(name, line) { const v = this.env.get(name); if (!v) throw new LangError('line ' + line + ': ' + name + ' has no value yet'); return v; }
   truth(v, line) {
@@ -698,15 +730,26 @@ class Machine {
       case 'omega': return count(O.omega);
       case 'var': return this.get(e.name, e.line);
       case 'bin': return arith(e.op, this.ev(e.a), this.ev(e.b));
-      case 'eq': return equal(this.ev(e.a), this.ev(e.b));
-      case 'cmp': return compare(e.op, this.ev(e.a), this.ev(e.b));
-      case 'not': { const v = this.ev(e.a); if (isBad(v)) return v; if (v.k !== 'bool') throw new LangError('not needs a yes or a no'); return bool(!v.v, v.why, v.tag); }
+      case 'eq': { const a = this.ev(e.a), b = this.ev(e.b); return testWhy(equal(a, b), e, a, b, '='); }
+      case 'cmp': { const a = this.ev(e.a), b = this.ev(e.b); return testWhy(compare(e.op, a, b), e, a, b, e.op); }
+      case 'not': {
+        const v = this.ev(e.a); if (isBad(v)) return v; if (v.k !== 'bool') throw new LangError('not needs a yes or a no');
+        // a negated test on plain numbers explains the negated test (a ≠ 3), not the one inside it
+        if (v.test) { const { l, r, op } = v.test, nop = NEG[op], sym = l + ' ' + OPS[nop] + ' ' + r; return { ...bool(!v.v, !v.v ? sym : sym + ' is no'), test: { l, r, op: nop } }; }
+        // not of a not gives the original reason back; the value remembers it came from a not, so a combined why that
+        // merely starts with "the opposite of" is never mistaken for one
+        if (v.negOf !== undefined) return bool(!v.v, v.negOf, v.tag);
+        if (!v.why || v.tag) return bool(!v.v, v.why, v.tag);
+        return { ...bool(!v.v, capWhy('the opposite of: ' + v.why)), negOf: v.why };
+      }
       case 'and': case 'or': {
         const a = this.ev(e.a), b = this.ev(e.b);
         const known = (v) => v.k === 'bool';
         if (!known(a) && !isBad(a) || !known(b) && !isBad(b)) throw new LangError('and / or need a yes or a no on both sides');
-        if (e.t === 'and') { if ((known(a) && !a.v) || (known(b) && !b.v)) return bool(false); if (known(a) && known(b)) return bool(true); }
-        else { if ((known(a) && a.v) || (known(b) && b.v)) return bool(true); if (known(a) && known(b)) return bool(false); }
+        // the why of an and / or names the tests that decided it: for "no" from an and, the side that failed
+        const both = (x, y) => (x.why && y.why ? (x.why.length + y.why.length > WHY_MAX ? (x.why.length > WHY_MAX ? x.why : x.why + ', and more tests') : x.why + ', and ' + y.why) : undefined);
+        if (e.t === 'and') { if (known(a) && !a.v) return bool(false, a.why); if (known(b) && !b.v) return bool(false, b.why); if (known(a) && known(b)) return bool(true, both(a, b)); }
+        else { if (known(a) && a.v) return bool(true, a.why); if (known(b) && b.v) return bool(true, b.why); if (known(a) && known(b)) return bool(false, both(a, b)); }
         return poison(a, b);
       }
       case 'endsin': {
@@ -726,8 +769,18 @@ class Machine {
   run(stmts) { for (const s of stmts) this.exec(s); }
   exec(s) {
     switch (s.t) {
+      case 'input': {
+        let v;
+        if (Object.prototype.hasOwnProperty.call(this.inputs, s.name)) { v = inputValue(s.name, this.inputs[s.name]); this.inputsRead.add(s.name); }
+        else if (s.e) { v = this.ev(s.e); if (!isBad(v)) v = { ...v, why: 'nothing came in for ' + s.name + ', so it used the stand-in written in the program' }; }
+        else throw new LangError('line ' + s.line + ': input ' + s.name + ' needs a value from outside, like  --set ' + s.name + '=7, or a stand-in, like  input ' + s.name + ' = 7');
+        if (this.counts.has(s.name) && !isBad(v)) v = count(toCount(v), v.why);
+        this.env.set(s.name, v); return;
+      }
       case 'set': {
         let v = this.ev(s.e);
+        // a plain value set inside an if keeps the reason the if went that way, so  why x  can say it
+        if (this.because.length && (s.e.t === 'num' || s.e.t === 'bool') && !v.why) v = { ...v, why: capWhy('set because ' + this.because[this.because.length - 1].replace(/^(set because )+/, '')) };
         if (s.decl === 'count') this.counts.add(s.name);
         if (this.counts.has(s.name) && !isBad(v)) v = count(toCount(v), v.why);
         this.env.set(s.name, v); return;
@@ -743,7 +796,13 @@ class Machine {
         if (!this.quiet) this.out.push({ text: '♪ ' + (digits.length < k || (v.k === 'num' && qint(v.q) && v.q.n >= 0n && !s.k) ? digits : '…' + digits), why: SING_WHY + ' ' + plural(digits.length, 'note') + ', ' + (digits.length * NOTE_SEC).toFixed(1) + ' seconds.', sing: { digits } });
         return;
       }
-      case 'if': { const c = this.ev(s.c); if (this.truth(c, s.line)) this.run(s.body); else if (s.else) this.run(s.else); return; }
+      case 'if': {
+        const c = this.ev(s.c), yes = this.truth(c, s.line), branch = yes ? s.body : s.else;
+        if (!branch) return;
+        this.because.push(c.why || (yes ? 'the test was yes' : 'the test was no'));
+        try { this.run(branch); } finally { this.because.pop(); }
+        return;
+      }
       case 'repeat': {
         const n = this.ev(s.n);
         if (n.k === 'count' && !O.isFin(n.o)) throw new LangError('line ' + s.line + ': to repeat forever, write forever:');
@@ -2089,7 +2148,18 @@ function run(src, opts) {
   const m = new Machine(opts);
   ATOMS = [];
   let error = null;
-  try { m.run(parse(src)); }
+  try {
+    const prog = parse(src);
+    const nested = (stmts) => { for (const st of stmts) for (const b of [st.body, st.else]) if (b) { const hit = b.find((x) => x.t === 'input') || nested(b); if (hit) return hit; } return null; };
+    const deep = nested(prog);
+    if (deep) throw new LangError('line ' + deep.line + ': input goes on a line of its own at the top, not inside forever, repeat, if or hunt');
+    // check every given value before anything runs, so a bad --set never leaves a half-printed decision behind
+    const declared = new Set(prog.filter((st) => st.t === 'input').map((st) => st.name));
+    const extra = Object.keys(m.inputs).filter((k) => !declared.has(k));
+    if (extra.length) throw new LangError('you gave ' + extra.join(', ') + ', but the program has no  input ' + extra[0]);
+    for (const k of Object.keys(m.inputs)) inputValue(k, m.inputs[k]);
+    m.run(prog);
+  }
   catch (e) {
     if (e instanceof LangError) error = e.message;
     else if (e instanceof Unseen) error = "an if needed a yes or a no, but got something I can't see the end of";

@@ -1,0 +1,10 @@
+# The Retirement Judge: should a machine keep its job?
+# The numbers come from outside (node cli.js examples/machine_judge.txt --set runs=12 --set moved=0 --set idle=3).
+# The numbers after = stand in when nothing is given, so it also runs as it is.
+input runs = 12          # times it ran this week
+input moved = 0          # numbers it moved (PRs merged, issues closed, fans found)
+input idle = 3           # weeks in a row it moved nothing
+
+retire = runs > 0 and moved = 0 and idle > 2
+show retire
+why retire

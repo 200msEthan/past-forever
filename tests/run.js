@@ -563,7 +563,7 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   const typo = run([path.join(__dirname, '..', 'examples', 'graham.txt'), '--wy']);
   is(typo.status, 1, 'cli: an unknown flag exits 1');
   is(typo.stdout, '', 'cli: an unknown flag runs nothing');
-  is(typo.stderr, "I don't know the flag --wy. Try --why, --json or --wav song.wav\n", 'cli: an unknown flag gets one plain line');
+  is(typo.stderr, "I don't know the flag --wy. Try --why, --json, --set name=7 or --wav song.wav\n", 'cli: an unknown flag gets one plain line');
   const help = run(['--help']);
   is(help.status, 0, 'cli: --help exits 0');
   has(help.stdout, 'use: node cli.js program.txt', 'cli: --help prints the usage');
@@ -686,6 +686,57 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
     is(links(text.split('\n')[2]).sort().join(' '), want.sort().join(' '), 'i18n: README.' + c + '.md links English and all the others');
     is(JSON.stringify(stale(text, english)), '[]', 'i18n: every code block in README.' + c + '.md is one of README.md\'s');
   }
+}
+
+// input: numbers from outside (--set), a stand-in when nothing comes in, and a why that names the deciding test
+{
+  const run = (src, inputs) => F.run(src, { inputs });
+  const txt = (src, inputs) => { const r = run(src, inputs); return r.lines.map((l) => l.text).concat(r.error ? ['stopped: ' + r.error] : []).join('|'); };
+  is(txt('input fans = 7\nshow fans'), '7', 'input: the stand-in is used when nothing comes in');
+  is(txt('input fans = 7\nshow fans', { fans: '41' }), '41', 'input: a given value beats the stand-in');
+  is(txt('input fans\nshow fans', { fans: '-3' }), '…999999999997  (this is -3)', 'input: a negative whole number comes in');
+  is(txt('input ok\nshow ok', { ok: 'yes' }), 'yes', 'input: yes and no come in');
+  is(txt('input fans\nshow fans'), 'stopped: line 1: input fans needs a value from outside, like  --set fans=7, or a stand-in, like  input fans = 7', 'input: no value and no stand-in stops with a plain line');
+  is(txt('input fans\nshow fans', { fans: '1/2' }), 'stopped: fans=1/2: an input must be a whole number, yes or no', 'input: only whole numbers, yes or no');
+  is(txt('input fans = 1\nshow fans', { fnas: '2' }), 'stopped: you gave fnas, but the program has no  input fnas', 'input: a mistyped name stops before anything runs');
+  is(txt('show 1\ninput a = 1\ninput b = 2', { b: 'x' }), 'stopped: b=x: an input must be a whole number, yes or no', 'input: a bad value stops before anything prints');
+  is(txt('input = 3\nshow input'), '3', 'input: a program that already used input as a name still runs');
+  is(txt('input x = 1\nforever: x = x × x\nshow x', { x: '5' }), '…918212890625', 'input: a given number goes into a forever loop like any other');
+  has(F.text('input fans = 7\nwhy fans'), 'used the stand-in written in the program', 'input: why says the stand-in was used');
+  has(F.text('input fans\nwhy fans', { inputs: { fans: '41' } }), 'given from outside: fans = 41', 'input: why says where the number came from');
+  const judge = fs.readFileSync(path.join(__dirname, '..', 'examples', 'machine_judge.txt'), 'utf8');
+  is(txt(judge), 'yes|retire: runs (12) > 0, and moved (0) = 0, and idle (3) > 2', 'why: a yes from an and names every test');
+  is(txt(judge, { runs: '12', moved: '4', idle: '0' }), 'no|retire: moved (4) is not 0', 'why: a no from an and names the test that failed');
+  is(txt('idle = 1\nif idle > 2: keep = no\nelse: keep = yes\nwhy keep'), 'keep: set because idle (1) is not > 2', 'why: a value set inside an if keeps the reason');
+  is(txt('a = 3\nb = a > 1 or a = 0\nwhy b'), 'b: a (3) > 1', 'why: a yes from an or names the test that held');
+  is(txt('a = 3\nb = a <= 1\nwhy b'), 'b: a (3) is not ≤ 1', 'why: a no from a comparison says so');
+  // review fixes (#77): input stays out of loops, negated tests explain themselves, counts and __proto__ behave
+  is(txt('x = 0\ndone = no\nforever:\n    input x = x + 1\n    if x = 3: done = yes\nshow done'), 'stopped: line 4: input goes on a line of its own at the top, not inside forever, repeat, if or hunt', 'input: refused inside forever, so no loop proof can miss it');
+  is(txt('if yes: input a = 1'), 'stopped: line 1: input goes on a line of its own at the top, not inside forever, repeat, if or hunt', 'input: refused inside if');
+  is(txt('a = 3\nb = a != 3\nwhy b'), 'b: a (3) ≠ 3 is no', 'why: a no from != names the negated test');
+  is(txt('a = 3\nb = a != 4\nwhy b'), 'b: a (3) ≠ 4', 'why: a yes from != names it');
+  is(txt('a = 3\nb = not (a > 1)\nwhy b'), 'b: a (3) ≤ 1 is no', 'why: not flips the test it explains');
+  is(txt('a = 3\nif a != 3: k = 1\nelse: k = 2\nwhy k'), 'k: set because a (3) ≠ 3 is no', 'why: an else branch after != gives the right reason');
+  is(txt('count n = 0\ninput n = -1\nshow n'), 'stopped: a count can only be mixed with whole numbers from 0 up', 'input: a count keeps its rules');
+  is(txt('input __proto__ = 7\nshow __proto__', Object.assign(Object.create(null), { ['__proto__']: '41' })), '41', 'input: __proto__ is just a name');
+  is(F.text('b = 1 < 2\nrepeat 2000: b = b and 1 < 2\nwhy b').length < 500, true, 'why: a why built in a loop stops growing');
+  is(F.text('b = (1 < 2) and (2 < 3)\nrepeat 2001: b = not b\nwhy b').length < 500, true, 'why: not, again and again, stays short');
+  is(txt('b = (1 < 2) and (2 < 3)\nb = not b\nb = not b\nwhy b'), 'b: 1 < 2, and 2 < 3', 'why: not of a not gives the first reason back');
+  is(txt('a = not ((1 < 2) and (2 < 3))\nb = a or (4 < 3)\nc = not b\nwhy c'), 'c: the opposite of: the opposite of: 1 < 2, and 2 < 3, and 4 is not < 3', 'why: a combined why that starts with a not is kept whole');
+  is(F.text('b = 1 < 2\nrepeat 2000:\n    if b: b = yes\nwhy b').length < 500, true, 'why: a reason set again and again stays short');
+  const cp = require('child_process'), cli = path.join(__dirname, '..', 'cli.js');
+  const sh = (args, input) => cp.spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', input });
+  const given = sh(['-', '--set', 'fans=41', '--set', 'stars=2'], 'input fans\ninput stars\nshow fans + stars\n');
+  is(given.status, 0, 'cli --set: exits 0');
+  is(given.stdout, '43\n', 'cli --set: each --set fills its input');
+  is(sh(['-', '--set', 'fans'], 'input fans\n').stderr, '--set needs name=value, like  --set fans=41\n', 'cli --set: needs name=value');
+  is(sh(['-', '--set', 'a=1', '--set', 'a=2'], 'input a\n').stderr, '--set a is given twice\n', 'cli --set: a name given twice is refused');
+  has(sh(['--help']).stdout, '--set', 'cli: --help names --set');
+  is(sh(['-', '--set', '__proto__=41'], 'input __proto__ = 7\nshow __proto__\n').stdout, '41\n', 'cli --set: __proto__ is just a name');
+  { const wf = path.join(require('os').tmpdir(), 'pf-input-' + process.pid + '.wav'); try { fs.unlinkSync(wf); } catch (e) {}
+    const r = sh(['-', '--set', 'typo=1', '--wav', wf], 'x = 1 / 7\nsing x\n');
+    is(r.status, 1, 'cli --wav: a refused --set exits 1'); is(fs.existsSync(wf), false, 'cli --wav: a program that stopped writes no song file'); }
+
 }
 
 console.log(bad ? 'FAILED: ' + bad + ' of ' + n + ' checks' : 'ok: ' + n + ' checks');

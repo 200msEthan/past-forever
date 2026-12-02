@@ -131,3 +131,38 @@ In the playground every number becomes a colored square. Some wild loops are **l
 go round a ring of 2 for a while, then the next digit breaks it. Brighter means it lied for longer.
 Tap the brightest square and **Zoom in** (`ends in 123`) to see only numbers ending in those digits.
 Following the brightest one goes 123 → 78123 → 5078123 → 205078123 → 85205078123, and that last one lies for 13 digits.
+
+## Numbers from outside: input
+
+A program can take its numbers from whoever runs it. `input` names a number that comes in from outside, and the
+number after `=` stands in when nothing does, so the program still runs on its own in the playground:
+
+```
+input runs = 12          # times it ran this week
+input moved = 0          # numbers it moved
+input idle = 3           # weeks in a row it moved nothing
+
+retire = runs > 0 and moved = 0 and idle > 2
+show retire
+why retire
+```
+
+```
+yes
+retire: runs (12) > 0, and moved (0) = 0, and idle (3) > 2
+```
+
+Give it real numbers with `--set`, one for each input:
+
+```
+node cli.js examples/machine_judge.txt --set runs=12 --set moved=4 --set idle=0
+no
+retire: moved (4) is not 0
+```
+
+`why` on a yes or a no names the tests that decided it, with each name's value: for a no from `and`, the test
+that failed. A value set inside an `if` keeps the reason the `if` went that way (`keep: set because idle (1) is
+not > 2`). An input takes a whole number, yes or no. Leave out the stand-in (`input fans`) and the program stops
+with a plain line when nothing comes in. Inputs go at the top of the program, not inside a loop or an `if`. A `--set` for a name the program never asks for stops it too, so a typo
+can't pass silently. The same program with the same numbers always gives the same answer, so anyone can rerun a
+decision and check it.
