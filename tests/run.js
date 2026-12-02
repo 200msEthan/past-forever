@@ -697,6 +697,9 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   is(txt('input fans\nshow fans', { fans: '-3' }), '…999999999997  (this is -3)', 'input: a negative whole number comes in');
   is(txt('input ok\nshow ok', { ok: 'yes' }), 'yes', 'input: yes and no come in');
   is(txt('input fans\nshow fans'), 'stopped: line 1: input fans needs a value from outside, like  --set fans=7, or a stand-in, like  input fans = 7', 'input: no value and no stand-in stops with a plain line');
+  is(txt('show 1\ninput fans\nshow fans'), 'stopped: line 2: input fans needs a value from outside, like  --set fans=7, or a stand-in, like  input fans = 7', 'input: a missing value stops before anything prints');
+  { const long = 'v'.repeat(500); const w = F.run(long + ' = 3\nok = not ' + long + ' = 3\nwhy ok', {}).lines[0].text; is(w.length < 480 && w.endsWith('…'), true, 'why: a not on a test with a very long name is capped too'); }
+  is(txt('x = 3\nrepeat 8: x = x × x\nok = x > 5\nwhy ok'), 'ok: x (a big number) > 5', 'why: a test on a huge number names it instead of writing out every digit');
   is(txt('input fans\nshow fans', { fans: '1/2' }), 'stopped: fans=1/2: an input must be a whole number, yes or no', 'input: only whole numbers, yes or no');
   is(txt('input fans = 1\nshow fans', { fnas: '2' }), 'stopped: you gave fnas, but the program has no  input fnas', 'input: a mistyped name stops before anything runs');
   is(txt('show 1\ninput a = 1\ninput b = 2', { b: 'x' }), 'stopped: b=x: an input must be a whole number, yes or no', 'input: a bad value stops before anything prints');

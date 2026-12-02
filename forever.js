@@ -456,10 +456,14 @@ function hugeSize(d) {                // d is about log10 of the number
   return 'with more than 10^' + Math.floor(Math.log10(d)) + ' digits';
 }
 // the why of a test on plain numbers: the names, their values, and the result, like  idle (3) > 2  or  moved (4) is not 0
+const PLAIN_MAX = 10n ** 40n;      // a test on a number past this many digits names it instead of writing it out, so  if x > 5  stays fast when x is huge
+const plainSmall = (q) => q.n < PLAIN_MAX && q.n > -PLAIN_MAX && q.d < PLAIN_MAX;
 function sideText(e, v) {
+  const name = e.t === 'var' ? e.name : 'it';
+  if (v.k === 'num' && !plainSmall(v.q)) return name + ' (a big number)';
   const plain = v.k === 'num' ? showPlain(v) : v.k === 'bool' ? (v.v ? 'yes' : 'no') : null;
   if (e.t === 'num' || e.t === 'bool' || plain === null) return plain ?? (e.t === 'var' ? e.name : 'it');
-  return (e.t === 'var' ? e.name : 'it') + ' (' + plain + ')';
+  return name + ' (' + plain + ')';
 }
 const OPS = { '<': '<', '>': '>', '<=': '≤', '>=': '≥', '=': '=', '!=': '≠' };
 const NEG = { '<': '>=', '>': '<=', '<=': '>', '>=': '<', '=': '!=', '!=': '=' };
@@ -468,7 +472,7 @@ const capWhy = (w) => (w && w.length > WHY_MAX ? w.slice(0, WHY_MAX) + '…' : w
 function testWhy(r, e, a, b, op) {
   if (r.k !== 'bool' || r.why || (a.k !== 'num' && a.k !== 'bool') || (b.k !== 'num' && b.k !== 'bool')) return r;
   const l = sideText(e.a, a), rt = sideText(e.b, b);
-  return { ...r, why: r.v ? l + ' ' + OPS[op] + ' ' + rt : op === '=' ? l + ' is not ' + rt : l + ' is not ' + OPS[op] + ' ' + rt, test: { l, r: rt, op } };
+  return { ...r, why: capWhy(r.v ? l + ' ' + OPS[op] + ' ' + rt : op === '=' ? l + ' is not ' + rt : l + ' is not ' + OPS[op] + ' ' + rt), test: { l, r: rt, op } };
 }
 function inputValue(name, raw) {
   const t = String(raw).trim();
@@ -688,7 +692,7 @@ class Machine {
       case 'not': {
         const v = this.ev(e.a); if (isBad(v)) return v; if (v.k !== 'bool') throw new LangError('not needs a yes or a no');
         // a negated test on plain numbers explains the negated test (a ≠ 3), not the one inside it
-        if (v.test) { const { l, r, op } = v.test, nop = NEG[op], sym = l + ' ' + OPS[nop] + ' ' + r; return { ...bool(!v.v, !v.v ? sym : sym + ' is no'), test: { l, r, op: nop } }; }
+        if (v.test) { const { l, r, op } = v.test, nop = NEG[op], sym = l + ' ' + OPS[nop] + ' ' + r; return { ...bool(!v.v, capWhy(!v.v ? sym : sym + ' is no')), test: { l, r, op: nop } }; }
         // not of a not gives the original reason back; the value remembers it came from a not, so a combined why that
         // merely starts with "the opposite of" is never mistaken for one
         if (v.negOf !== undefined) return bool(!v.v, v.negOf, v.tag);
@@ -700,7 +704,7 @@ class Machine {
         const known = (v) => v.k === 'bool';
         if (!known(a) && !isBad(a) || !known(b) && !isBad(b)) throw new LangError('and / or need a yes or a no on both sides');
         // the why of an and / or names the tests that decided it: for "no" from an and, the side that failed
-        const both = (x, y) => (x.why && y.why ? (x.why.length + y.why.length > WHY_MAX ? (x.why.length > WHY_MAX ? x.why : x.why + ', and more tests') : x.why + ', and ' + y.why) : undefined);
+        const both = (x, y) => (x.why && y.why ? (x.why.length + y.why.length > WHY_MAX ? (x.why.length > WHY_MAX ? capWhy(x.why) : x.why + ', and more tests') : x.why + ', and ' + y.why) : undefined);
         if (e.t === 'and') { if (known(a) && !a.v) return bool(false, a.why); if (known(b) && !b.v) return bool(false, b.why); if (known(a) && known(b)) return bool(true, both(a, b)); }
         else { if (known(a) && a.v) return bool(true, a.why); if (known(b) && b.v) return bool(true, b.why); if (known(a) && known(b)) return bool(false, both(a, b)); }
         return poison(a, b);
@@ -2111,6 +2115,8 @@ function run(src, opts) {
     const extra = Object.keys(m.inputs).filter((k) => !declared.has(k));
     if (extra.length) throw new LangError('you gave ' + extra.join(', ') + ', but the program has no  input ' + extra[0]);
     for (const k of Object.keys(m.inputs)) inputValue(k, m.inputs[k]);
+    const missing = prog.find((st) => st.t === 'input' && !st.e && !Object.prototype.hasOwnProperty.call(m.inputs, st.name));
+    if (missing) throw new LangError('line ' + missing.line + ': input ' + missing.name + ' needs a value from outside, like  --set ' + missing.name + '=7, or a stand-in, like  input ' + missing.name + ' = 7');
     m.run(prog);
   }
   catch (e) {
