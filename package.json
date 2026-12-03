@@ -3,8 +3,16 @@
   "version": "0.2.0",
   "description": "A small language where a loop can run forever, and the program carries on afterward.",
   "main": "forever.js",
-  "bin": { "past-forever": "cli.js" },
-  "scripts": { "test": "node tests/run.js", "build": "python3 page/build.py" },
+  "bin": {
+    "past-forever": "cli.js"
+  },
+  "scripts": {
+    "test": "node tests/run.js",
+    "build": "python3 page/build.py"
+  },
   "license": "MIT",
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "playwright": "1.65.1"
+  }
 }

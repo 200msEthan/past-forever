@@ -88,12 +88,12 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with: { node-version: 20 }
       - name: the singing roll plays the engine's own digits, a hole on the bar for each note, and fits a phone
-        run: npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium && node tests/sing.js
+        run: npm ci && npx playwright install --with-deps chromium && node tests/sing.js
       - name: the playground, clicked through on a phone-sized screen
         run: node tests/page.js
       - name: PARADOX (its checks, the experiments, and the audit's brute force against plain Python)
         run: |
-          python3 -m venv /tmp/z3 && /tmp/z3/bin/pip install -q z3-solver   # its own venv: the runner's Python refuses pip installs
+          python3 -m venv /tmp/z3 && /tmp/z3/bin/pip install -q --require-hashes -r .github/requirements/paradox.txt   # hash-pinned (Scorecard); its own venv: the runner's Python refuses pip installs
           /tmp/z3/bin/python paradox/test_paradox.py
           /tmp/z3/bin/python paradox/experiments/check.py
           /tmp/z3/bin/python paradox/audit_2026/check.py

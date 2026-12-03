@@ -11,6 +11,8 @@ on:
     paths:
       - "media/recorder/**"
       - ".github/workflows/demos.yml"
+      - "package-lock.json"                  # a Playwright bump re-records too
+      - ".github/requirements/demos.txt"     # and a Pillow bump
 
 permissions: {}
 
@@ -43,8 +45,8 @@ jobs:
           python-version: "3.12"
       - name: Install Playwright and Pillow
         run: |
-          npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
-          python -m pip install --quiet pillow
+          npm ci && npx playwright install --with-deps chromium   # exact versions from package-lock.json
+          python -m pip install --quiet --require-hashes -r .github/requirements/demos.txt
       - name: Build the page and record
         run: |
           python3 page/build.py

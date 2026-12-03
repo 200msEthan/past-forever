@@ -1,7 +1,8 @@
 # Dependabot (minor and patch updates are grouped and safe to auto-merge once the tests pass;
 # major updates come in a separate "-major" PR to review by hand):
 # It keeps the GitHub Actions in .github/workflows up to date.
-# Past Forever has no package dependencies (forever.js is one plain file), so Actions are the only entry.
+# forever.js has no dependencies. The npm and pip entries only keep the pinned test tools (Playwright, Pillow, z3) fresh;
+# they are not auto-merged.
 # Quiet on purpose: once a week, all in one pull request.
 version: 2
 updates:
@@ -22,3 +23,26 @@ updates:
       actions-major:   # breaking versions come in their own PR: review it by hand, don't auto-merge
         patterns: ["*"]
         update-types: ["major"]
+  - package-ecosystem: npm
+    directory: "/"   # Playwright for the browser tests and the demo recorder (devDependencies only)
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/New_York
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: "ci"
+  - package-ecosystem: pip
+    directory: "/.github/requirements"   # hash-pinned Pillow (demos) and z3-solver (PARADOX checks)
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/New_York
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: "ci"
+    groups:
+      ci-tools:
+        patterns: ["*"]
