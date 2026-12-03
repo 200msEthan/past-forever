@@ -348,6 +348,16 @@ is(out('x = 1\nforever: x = x + 0.1\nshow x'), 'stopped: line 2: there are no de
   is(out('show 3 ^ -1'), '…666666666667  (this is 1/3)', 'a minus number on top divides');
   is(out('show (0 − 1) ^ 99999999999999'), '…999999999999  (this is -1)', 'minus one to a huge power');
   is(out('x = 5\nshow x ^ 100'), 'stopped: line 2: a power of a name can be 64 at most', 'a name to a big power is still capped');
+  is(ex('towers.txt'), [
+    '…353432948736',
+    '…262464195387',
+    '…290411728896',
+    '…618408203125',
+    '…227447238656',
+    '…511565172343',
+    '…416895225856',
+    '…597392745289',
+  ].join('\n'), 'towers of 2 through 9, side by side');
 }
 
 // ── night shift bug hunt: asking for a huge number of digits froze the page (100000 digits of the own square)

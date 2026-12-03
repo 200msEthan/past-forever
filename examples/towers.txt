@@ -1,0 +1,32 @@
+# Power towers for every base from 2 to 9, side by side: b ^ b ^ b ^ … (3 is Graham's number).
+x = 2
+forever: x = 2 ^ x
+show x
+
+x = 3
+forever: x = 3 ^ x
+show x
+
+x = 4
+forever: x = 4 ^ x
+show x
+
+x = 5
+forever: x = 5 ^ x
+show x
+
+x = 6
+forever: x = 6 ^ x
+show x
+
+x = 7
+forever: x = 7 ^ x
+show x
+
+x = 8
+forever: x = 8 ^ x
+show x
+
+x = 9
+forever: x = 9 ^ x
+show x
