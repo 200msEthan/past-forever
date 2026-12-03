@@ -39,6 +39,8 @@ jobs:
         run: python3 tests/powers.py
       - name: every calm c sits within k - 2 base-5 digits of one of the four magnets (depths 3 to 1000)
         run: python3 tests/magnets.py
+      - name: the stale-claims workflow nudges, waits and frees claims on made-up timelines (no network)
+        run: python3 tests/stale_claims_check.py
   second-opinion:
     runs-on: ubuntu-latest
     steps:
