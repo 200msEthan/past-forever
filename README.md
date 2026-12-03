@@ -4,6 +4,7 @@
 
 [![Tests](https://img.shields.io/github/actions/workflow/status/connabyss/past-forever/test.yml?branch=main&label=tests)](https://github.com/connabyss/past-forever/actions/workflows/test.yml)
 [![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/connabyss/past-forever?label=openssf%20scorecard)](https://scorecard.dev/viewer/?uri=github.com/connabyss/past-forever)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17428/badge)](https://www.bestpractices.dev/en/projects/17428)
 
 <p align="center"><a href="https://connabyss.github.io/past-forever/"><img src="media/playground.gif" width="752" alt="Recorded in the playground: typing x = 1 / 7 and pressing Run gives …857142857143, and x × 7 gives exactly 1. Then x = 5, forever: x = x × x lights the Settles lamp and gives …918212890625."></a></p>
 
