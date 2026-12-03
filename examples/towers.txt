@@ -1,4 +1,4 @@
-# Power towers for every base from 2 to 9, side by side: b ^ b ^ b ^ … (3 is Graham's number).
+# Power towers for every base from 2 to 9, side by side: b ^ b ^ b ^ … (the tower of 3s ends in the same digits as Graham's number).
 x = 2
 forever: x = 2 ^ x
 show x
