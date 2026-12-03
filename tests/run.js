@@ -53,6 +53,17 @@ is(out('x = 1\nforever: x = x × x\nshow x'), '1', '1 stays 1');
 is(out('x = 0  p = 1\nforever: x = x + p   p = p × 10\nshow x\nshow x × 9 + 1'), '…111111111111  (this is -1/9)\n0', 'ones forever is -1/9');
 is(out('x = 1  p = 1\nforever: p = p × 10   x = x + 3 × p × p\nshow x'), '…030303030301  (this is -67/33)', 'geometric with squares, later order');
 is(out('x = 3\nforever: x = 10 × x + 3\nshow x\nshow x × 3'), '…333333333333  (this is -1/3)\n…999999999999  (this is -1)', 'threes forever');
+is(ex('repunits.txt'), [
+  '…111111111111  (this is -1/9)',
+  '…222222222222  (this is -2/9)',
+  '…333333333333  (this is -1/3)',
+  '…444444444444  (this is -4/9)',
+  '…555555555555  (this is -5/9)',
+  '…666666666666  (this is -2/3)',
+  '…777777777777  (this is -7/9)',
+  '…888888888888  (this is -8/9)',
+  '…999999999999  (this is -1)',
+].join('\n'), 'repunits for 1 through 9');
 is(out('x = 7\nforever: x = x mod 5\nshow x'), '2', 'settles by standing still');
 is(out('x = 5\nforever: x = x × x\ny = x × 2\nshow y = x + x\nshow x × x × x = x\nshow x = 5\nshow (1 − x) × (1 − x) = 1 − x\nshow x × (1 − x)'), 'yes  (proved)\nyes  (proved)\nno  (proved)\nyes  (proved)\n0', 'algebra with the endless number');
 is(out('x = 5  y = 0\nforever: x = x × x   y = x + 1\nshow y × y = 3 × y − 2'), 'yes  (proved)', 'a name remade from a settling one');

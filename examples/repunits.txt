@@ -1,0 +1,36 @@
+# Repunits for every digit from 1 to 9: keep putting d on the left forever, …dddd = -d/9.
+x = 0
+forever: x = 1 + 10 × x
+show x
+
+x = 0
+forever: x = 2 + 10 × x
+show x
+
+x = 0
+forever: x = 3 + 10 × x
+show x
+
+x = 0
+forever: x = 4 + 10 × x
+show x
+
+x = 0
+forever: x = 5 + 10 × x
+show x
+
+x = 0
+forever: x = 6 + 10 × x
+show x
+
+x = 0
+forever: x = 7 + 10 × x
+show x
+
+x = 0
+forever: x = 8 + 10 × x
+show x
+
+x = 0
+forever: x = 9 + 10 × x
+show x
