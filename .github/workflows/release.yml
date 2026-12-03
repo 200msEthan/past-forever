@@ -1,0 +1,61 @@
+name: release
+
+# Releasing is automatic, and merging is the only trigger: when a merge into main brings a package.json version
+# that has no tag yet AND a notes file releases/v<version>.md, this creates that GitHub release from the merge
+# commit, with that file as its notes. Every other merge does nothing. No notes file, no release, so a version
+# bump alone never publishes anything by surprise.
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency: release
+
+jobs:
+  release:
+    if: github.repository == 'connabyss/past-forever'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write  # to create the tag and the release
+    outputs:
+      released: ${{ steps.release.outputs.released }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Release a new version that has notes
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          tag="v$version"
+          notes="releases/$tag.md"
+          [ -f "$notes" ] || { echo "No $notes: nothing to release."; exit 0; }
+          # Only a clear "not found" means new: any other error stops here, so a hiccup never re-releases.
+          if out=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" 2>&1); then
+            echo "$tag already exists: nothing to release."
+            exit 0
+          elif ! grep -q "HTTP 404" <<<"$out"; then
+            echo "::error::Couldn't tell whether $tag exists: $out"
+            exit 1
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag" --notes-file "$notes"
+          echo "released=true" >> "$GITHUB_OUTPUT"
+
+  # A release made with this workflow's token doesn't send the "published" event, so start the demo refresh by
+  # name: it re-records the playground GIF and opens a PR for connabyss to look at. Its own job, so "Re-run failed
+  # jobs" can retry it without touching the release.
+  demos:
+    needs: release
+    if: needs.release.outputs.released == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write  # to start the demo refresh by name
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run demos.yml --repo "$GITHUB_REPOSITORY" --ref main
