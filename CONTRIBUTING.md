@@ -30,6 +30,9 @@ Never opened a pull request before? This is the whole trip, start to finish. You
    it's green and the comments are handled, we squash-merge it.
 
 Stuck at any step? Say so on the issue. That's normal, and we'll help you finish.
+For a quick Past Forever answer, comment `/pf` followed by your question (say `/pf how do I show 1/7?`): a local
+bot that knows the language replies with a small program it actually ran. It can be wrong, so a person still
+has the final word. If your pull request changes `examples/*.txt`, the same bot runs them and lists what they print.
 
 ## Ways to help
 
