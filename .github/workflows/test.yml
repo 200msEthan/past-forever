@@ -19,6 +19,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with: { node-version: 20 }
       - run: node tests/run.js
+      - run: node tests/sign.js
       - run: python3 page/build.py && git diff --exit-code docs/index.html docs/sing.html
   referee:
     runs-on: ubuntu-latest

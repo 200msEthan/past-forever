@@ -72,7 +72,8 @@ result, a check that doesn't use Past Forever, and what you searched for prior a
 
 ## Breakers
 
-Each caught Past Forever out, and each fix is linked. Every one of these made the engine better.
+Each caught Past Forever out, and each fix is linked. The README's sign counts the days since the newest
+`fix` link here landed, so a new breaker resets it to 0 with their name on it. Every one of these made the engine better.
 
 1. **Leo AI in Brave (Qwen).** A loop that starts on its own answer, …081787109376 squared forever, got
    `can't see the end`. It settles, and now it's proved. ([fix](https://github.com/connabyss/past-forever/commit/cb8d281b857e27429ea0371723f77e1ccec2e721))

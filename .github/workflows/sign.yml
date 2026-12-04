@@ -1,0 +1,95 @@
+name: sign
+# The README's safety sign: "Past Forever has gone N days without being broken." When a push to main adds a breaker
+# to HALL_OF_FAME.md, this redraws the sign right away, so the count drops to 0 and the new breaker's name goes up.
+# Once a day it redraws it so the count ticks up. The picture (an old enamel plant sign, painted by draw_sign.py from
+# seeded noise) lives alone on the `sign` branch (one commit, replaced each time), so main's history stays clean.
+# On a pull request it only checks and draws, and uploads the picture to look at. No AI, no API key.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "HALL_OF_FAME.md"
+      - "media/sign/**"
+      - "tests/sign.js"
+      - ".github/workflows/sign.yml"
+      - ".github/requirements/sign.txt"
+  pull_request:
+    paths:
+      - "HALL_OF_FAME.md"
+      - "media/sign/**"
+      - "tests/sign.js"
+      - ".github/workflows/sign.yml"
+      - ".github/requirements/sign.txt"
+  schedule:
+    - cron: "7 5 * * *"  # 05:07 UTC, just after midnight in New York
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sign-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0  # the sign dates each breaker by its fix commit
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with: { node-version: 20 }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with: { python-version: "3.12" }
+      - run: python -m pip install --require-hashes -r .github/requirements/sign.txt
+      - run: node tests/sign.js
+      - name: Draw the sign
+        id: draw
+        run: |
+          summary=$(node media/sign/make_sign.js "$RUNNER_TEMP/stats.json")
+          python media/sign/draw_sign.py "$RUNNER_TEMP/stats.json" "$RUNNER_TEMP/sign.jpg"
+          echo "$summary" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "summary=$summary" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: sign
+          path: |
+            ${{ runner.temp }}/sign.jpg
+            ${{ runner.temp }}/stats.json
+
+  publish:
+    # Only this job can write, and it runs none of the repo's code: it takes the picture the other job drew.
+    needs: draw
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write  # push the picture to the sign branch (never main)
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: sign
+          path: ${{ runner.temp }}
+      - name: Put it on the sign branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          cd "$RUNNER_TEMP"
+          git init -q pub && cd pub
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          if git fetch -q --depth 1 origin sign 2>/dev/null \
+            && git show FETCH_HEAD:stats.json 2>/dev/null | cmp -s - ../stats.json \
+            && git show FETCH_HEAD:sign.jpg 2>/dev/null | cmp -s - ../sign.jpg; then
+            echo "The sign hasn't changed."; exit 0
+          fi
+          git checkout -q --orphan sign
+          cp ../sign.jpg ../stats.json .
+          git add sign.jpg stats.json
+          git -c user.name="github-actions[bot]" -c user.email="41898828+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "sign: $(cat ../stats.json)"
+          git push -q -f origin sign
