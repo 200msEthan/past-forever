@@ -113,6 +113,8 @@ is(out('lamp = no\nforever: lamp = not lamp\nshow lamp'), 'never settles', "Thom
 is(out('x = 27  found = no\nforever:\n    if x is even: x = x / 2\n    else: x = 3 × x + 1\n    if x = 1: found = yes\nshow found\nshow x'), 'yes  (proved)\nnever settles', 'Collatz from 27 reaches 1 and then goes round');
 has(F.text('x = 27\nforever:\n    if x is even: x = x / 2\n    else: x = 3 × x + 1\nshow x', { why: true }), 'x goes round 4, 2, 1 without end', 'Collatz: the reason');
 is(out('x = 0  s = 1\nforever: x = x + s   s = s × 3\nshow x'), 'never settles', 'adding powers of 3');
+is(ex('never.txt'), 'never settles', 'a loop that never settles');
+has(F.text(fs.readFileSync(path.join(__dirname, '..', 'examples', 'never.txt'), 'utf8'), { why: true }), 'the last digit of x goes round 1, 3, 7, 5 every 4 steps and never stops', 'never.txt: the reason');
 
 // ── counting past forever
 is(out('show 1 + forever = forever\nshow forever + 1 = forever\nshow forever + 1 > forever\nshow 2 × forever = forever\nshow forever × 2 = forever'), 'yes\nno\nyes\nyes\nno', 'order of adding matters past forever');
