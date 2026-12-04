@@ -93,6 +93,8 @@ jobs:
         run: npm ci && npx playwright install --with-deps chromium && node tests/sing.js
       - name: the playground, clicked through on a phone-sized screen
         run: node tests/page.js
+      - name: fast-check properties, fixed seed (the weekly fuzz run uses fresh ones)
+        run: node tests/props.js 300 2027
       - name: PARADOX (its checks, the experiments, and the audit's brute force against plain Python)
         run: |
           python3 -m venv /tmp/z3 && /tmp/z3/bin/pip install -q --require-hashes -r .github/requirements/paradox.txt   # hash-pinned (Scorecard); its own venv: the runner's Python refuses pip installs
