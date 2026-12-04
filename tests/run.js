@@ -64,6 +64,14 @@ is(ex('repunits.txt'), [
   '…888888888888  (this is -8/9)',
   '…999999999999  (this is -1)',
 ].join('\n'), 'repunits for 1 through 9');
+is(ex('sevenths.txt'), [
+  '…857142857143  (this is 1/7)',
+  '…714285714286  (this is 2/7)',
+  '…571428571429  (this is 3/7)',
+  '…428571428572  (this is 4/7)',
+  '…285714285715  (this is 5/7)',
+  '…142857142858  (this is 6/7)',
+].join('\n'), 'sevenths 1/7 through 6/7, side by side');
 is(out('x = 7\nforever: x = x mod 5\nshow x'), '2', 'settles by standing still');
 is(out('x = 5\nforever: x = x × x\ny = x × 2\nshow y = x + x\nshow x × x × x = x\nshow x = 5\nshow (1 − x) × (1 − x) = 1 − x\nshow x × (1 − x)'), 'yes  (proved)\nyes  (proved)\nno  (proved)\nyes  (proved)\n0', 'algebra with the endless number');
 is(out('x = 5  y = 0\nforever: x = x × x   y = x + 1\nshow y × y = 3 × y − 2'), 'yes  (proved)', 'a name remade from a settling one');

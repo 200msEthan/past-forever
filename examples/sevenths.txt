@@ -1,0 +1,7 @@
+# Sevenths side by side: 1/7 through 6/7 all share the same six repeating digits, 142857, shifted around.
+show 1 / 7
+show 2 / 7
+show 3 / 7
+show 4 / 7
+show 5 / 7
+show 6 / 7
