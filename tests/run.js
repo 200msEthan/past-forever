@@ -11,6 +11,9 @@ is(ex('own_square.txt'), '…918212890625\nyes  (proved)', 'ex1');
 is(ex('minus_one.txt'), '…999999999999  (this is -1)\n0', 'ex2');
 is(ex('one_third.txt'), '…666666666667  (this is 1/3)\n1', 'ex3');
 is(ex('one_thirteenth.txt'), '…923076923077  (this is 1/13)\n1', 'ex 1/13');
+is(ex('own_cubes.txt'), '0\nyes\n1\nyes\n…999999999999  (this is -1)\nyes\n'
+  + '…918212890625\nyes  (proved)\n…081787109376\nyes  (proved)\n…081787109375\nyes  (proved)\n'
+  + '…918212890624\nyes  (proved)\n…836425781249\nyes  (proved)\n…163574218751\nyes  (proved)', 'ex own cubes');
 is(ex('past_forever.txt'), 'forever + 1\nforever × 2', 'ex4');
 is(ex('search.txt'), "no  (proved)\ncan't see the end", 'ex5');
 

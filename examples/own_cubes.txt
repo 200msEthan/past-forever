@@ -1,0 +1,41 @@
+# Numbers that are their own cube: x × x × x = x.
+# Ordinary numbers have three (0, 1 and −1). Forever-numbers have nine.
+# They're all built from the two own-squares, x = …918212890625 and y = 1 − x
+# (y is …081787109376). Take x zero, once or minus once, and the same for y:
+# 3 × 3 = 9 ways, and every one is its own cube.
+# Check one with a calculator: x − y ends in 1249, and 1249 × 1249 × 1249 = 1948441249,
+# which ends in 1249 too.
+x = 5
+forever: x = x × x
+y = 1 − x
+# The three ordinary ones first. They're plain numbers, so the engine just
+# works them out and says yes: no forever is involved, so there's nothing to prove.
+a = 0
+show a
+show a × a × a = a
+b = 1
+show b
+show b × b × b = b
+c = −1
+show c
+show c × c × c = c
+# Now the six that only forever-numbers have.
+d = x
+show d
+show d × d × d = d
+e = y
+show e
+show e × e × e = e
+f = 0 − x
+show f
+show f × f × f = f
+g = 0 − y
+show g
+show g × g × g = g
+h = x − y
+show h
+show h × h × h = h
+k = 0 − x + y
+show k
+show k × k × k = k
+# Why nine? Each own-cube is 0, 1 or −1 in its "2 part" and in its "5 part", and 3 × 3 = 9.
