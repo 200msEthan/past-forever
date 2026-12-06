@@ -17,7 +17,7 @@ These rules are for Claude sessions run by the repo's owner, on top of AGENTS.md
   contributor's PR (connabyss OK'd 2026-12-03) once it has reviewed the diff, every CI check is green and every bot
   comment is fixed or answered, all on the exact head commit, and the merge call passes that commit's SHA so GitHub
   refuses it if the head moved. Wait for CodeRabbit's full review on that commit, not just its first pass. A
-  contributor PR that changes CLAUDE.md, AGENTS.md, .coderabbit.yaml, anything in .github/ or releases/, or the
+  contributor PR that changes CLAUDE.md, AGENTS.md (unless the change fits the PR; connabyss OK'd 2026-12-06), .coderabbit.yaml, anything in .github/ or releases/, or the
   version in package.json waits for connabyss's OK in his own words on that head (merging a new releases/vX.md
   publishes a release). Otherwise the merge OK covers the playground deploy that follows.
 - Nothing goes live or public without connabyss's OK.
