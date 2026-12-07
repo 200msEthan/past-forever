@@ -27,4 +27,4 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with: { node-version: 20 }
-      - uses: connabyss/bite@1f42e636aa012a048207f6040611c4bcffcac4de  # v1.0.9
+      - uses: connabyss/bite@973a75608a96e8e8181ce28dac1ed6f245ad1f5e  # v1.0.11
