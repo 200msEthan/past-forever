@@ -68,4 +68,5 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) first. It applies to you too.
 - After you open the pull request, read every bot comment, not just the first one: CI and CodeRabbit (its full
   review can land minutes after its first pass). Fix what's real or reply saying why not. Push your fixes in one
   commit, not a drip of small ones.
+- Answering a bot? One reply covers every point. Tag `@coderabbitai` only when you want it to answer back.
 - Pull requests are squash-merged, so your branch's commit history doesn't need to be tidy.
