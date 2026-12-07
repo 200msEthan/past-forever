@@ -1,94 +1,97 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Past Forever</title><meta name="description" content="Infinite loops that finish with an answer. 1 ÷ 7 = …142857143, a whole number. Try it in your browser."><link rel="canonical" href="https://connabyss.github.io/past-forever/"><meta property="og:type" content="website"><meta property="og:site_name" content="Past Forever"><meta property="og:title" content="Past Forever"><meta property="og:description" content="Infinite loops that finish with an answer. 1 ÷ 7 = …142857143, a whole number. Try it in your browser."><meta property="og:url" content="https://connabyss.github.io/past-forever/"><meta property="og:image" content="https://connabyss.github.io/past-forever/og.png"><meta property="og:image:width" content="1280"><meta property="og:image:height" content="640"><meta property="og:image:alt" content="1 ÷ 7 = …142857143 in gold digits, with the words: Past Forever, infinite loops that finish with an answer"><meta name="twitter:card" content="summary_large_image"></head><body style="margin:0">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-/* the look: the Past Forever machine on a desk. A photo of the machine up top (the same render as the profile banner),
-   puzzle cards on paper, the machine's dark keys and orange RUN key, answers on number wheels with three lamps */
+/* the look: "Black sun", the same colors as the GitHub profile (dark green grid, mint, thin magenta and cyan fringes).
+   The machine up top is the profile-banner render repainted in green-black steel, with a black sun rising behind it;
+   puzzle cards on sage paper, the machine's dark keys and mint RUN key, answers on glowing number wheels with three
+   black-sun lamps */
 :root{
   color-scheme:dark;
-  --wood:#1c1410; --ink:#efe8d8; --soft:#c9bfad; --dim:#9a8f7e;
-  --plastic:#d8cfbb; --plastic2:#c6bba4; --pink:#2b2722; --pdim:#5f574b;
-  --paper:#f2ecdd; --pen:#2a2833; --red:#b5482f;
-  --amber:#ffb35c; --orange:#e0623a; --key:#3a3836; --win:#161514;
-  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --wood:#07140e; --ink:#ecfff4; --soft:#96d6b8; --dim:#78b298;
+  --pink:#0b2a1f; --pdim:#3f7a62;
+  --paper:#b4d6c6; --pen:#0b2a1f; --red:#a3124f;
+  --amber:#c4eed6; --orange:#28d6e2; --win:#030a07;
+  --mint:#c4eed6; --cyan:#28d6e2; --mag:#de2878; --link:#0b5a48; --plink:#28d6e2; --ptext:#9fcfb8;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
   --sans:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
-  --cond:"IBM Plex Sans Condensed","Arial Narrow",ui-sans-serif,sans-serif;
+  --cond:var(--mono);
 }
 html,body{background:var(--wood)}
-body{color:var(--ink);font:16px/1.5 var(--sans);background:var(--wood) url(wood.jpg) center top/1400px auto repeat-y}
+body{color:var(--ink);font:16px/1.5 var(--sans);background:var(--wood) url(grid.jpg) center top/1400px auto repeat}
 button{font-family:inherit}
 .wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:22px;padding:0 max(16px,env(safe-area-inset-right,0px)) 56px max(16px,env(safe-area-inset-left,0px));box-sizing:border-box}
-:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-/* the photo of the machine, with the name over the empty desk on its left */
+/* the repainted machine, with the name over the empty grid on its left */
 .top{position:relative;height:min(33.3vw,560px);min-height:360px;overflow:hidden;margin-bottom:28px;box-shadow:0 18px 36px rgba(0,0,0,.5)}
 .top img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 50%}
-.top:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(15,9,6,.72) 0,rgba(15,9,6,.45) 35%,rgba(15,9,6,0) 56%)}
+.top:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(3,12,8,.72) 0,rgba(3,12,8,.45) 35%,rgba(3,12,8,0) 56%)}
 .title{position:relative;z-index:1;max-width:980px;height:100%;margin:0 auto;padding:0 24px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center}
 .title>*{max-width:430px}
-h1{font:700 52px/1 var(--cond);letter-spacing:.01em;text-transform:uppercase;margin:0 0 14px;color:#f3ecdb;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+h1{font:700 48px/1 var(--cond);letter-spacing:-.01em;text-transform:uppercase;margin:0 0 14px;color:#ecfff4;text-shadow:0 0 26px rgba(150,240,200,.28),0 2px 10px rgba(0,0,0,.6)}
 .lead{font-size:20px;line-height:1.4;margin:0 0 12px;text-shadow:0 1px 6px rgba(0,0,0,.7)}
-.lead b{color:#ffd9a8;font-weight:600}
+.lead b{color:var(--cyan);font-weight:600}
 .sub{color:var(--soft);font-size:15px;margin:0;text-shadow:0 1px 6px rgba(0,0,0,.7)}
 /* the desk: the card on the left, the machine's answer on the right */
 .deck{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:start}
 .deck>[hidden],[hidden]{display:none!important}
-/* a puzzle card: lined paper with a red rule */
-.card{position:relative;color:var(--pink);background:var(--paper) url(paper.jpg) center/420px;padding:20px 24px 22px;
-  background-image:url(paper.jpg),repeating-linear-gradient(transparent 0 31px,rgba(110,130,165,.26) 31px 32px);background-blend-mode:multiply;
-  box-shadow:0 16px 28px rgba(0,0,0,.55),0 2px 3px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:14px}
+/* a puzzle card: lined sage paper with a magenta rule */
+.card{position:relative;color:var(--pink);background:var(--paper) url(paper-sage.jpg) center/420px;padding:20px 24px 22px;
+  background-image:url(paper-sage.jpg),repeating-linear-gradient(transparent 0 31px,rgba(20,80,58,.22) 31px 32px);background-blend-mode:multiply;
+  box-shadow:0 16px 28px rgba(0,0,0,.6),0 2px 3px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:14px}
 .card .dout:empty{margin-top:-14px}   /* stays on the page while empty, so screen readers already know it when the answer arrives */
-.card .count{display:flex;justify-content:space-between;align-items:baseline;font:600 12px var(--mono);letter-spacing:.06em;color:#857b6a;border-bottom:1.5px solid rgba(181,72,47,.55);padding-bottom:6px;text-transform:uppercase}
+.card .count{display:flex;justify-content:space-between;align-items:baseline;font:600 12px var(--mono);letter-spacing:.06em;color:#2f6650;border-bottom:1.5px solid rgba(200,35,108,.5);padding-bottom:6px;text-transform:uppercase}
 .card .count span{color:var(--red)}
-.card .q{font:600 22px/1.32 var(--sans);margin:0}
+.card .q{font:700 20px/1.4 var(--mono);margin:0}
 .card pre{font:500 16px/32px var(--mono);margin:0;color:var(--pen);white-space:pre-wrap;overflow-wrap:anywhere}
 .card .reveal{font-size:16px;line-height:1.55;margin:0;padding-left:12px;border-left:3px solid var(--red)}
-.card .reveal a,.card a{color:#7a2e1c}
-.card .tscore,.card .hint{font-size:15px;color:#6a604f;margin:0}
+.card .reveal a,.card a{color:var(--link)}
+.card .tscore,.card .hint{font-size:15px;color:#2f5a4a;margin:0}
 .card .val{display:block;font:600 18px var(--mono);margin-top:4px;color:var(--pen)}
-.card .why{color:#6a604f}
+.card .why{color:#2f5a4a}
 /* the machine's keys */
 .k,.guess button,.tour .nav button,.card .show,.card .share,.card .tcode button,.run,.chip,.key,.open{
-  font:600 14px var(--cond);letter-spacing:.07em;text-transform:uppercase;color:#ece6da;border:0;cursor:pointer;border-radius:4px;
-  background:linear-gradient(#4b4845,#2e2c2a);padding:11px 16px 13px;text-align:left;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.17),inset 0 -3px 0 rgba(0,0,0,.45),0 3px 0 #1b1a19,0 5px 8px rgba(0,0,0,.4)}
-.k:active,.guess button:active:not(:disabled),.tour .nav button:active,.run:active,.chip:active,.key:active,.open:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 1px 0 #1b1a19,0 2px 3px rgba(0,0,0,.4)}
-.card .show,.run{background:linear-gradient(#b8441f,#a8391a);color:#fff4ec;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -3px 0 rgba(0,0,0,.3),0 3px 0 #7c2e18,0 5px 8px rgba(0,0,0,.4)}
+  font:600 14px var(--cond);letter-spacing:.07em;text-transform:uppercase;color:var(--mint);border:0;cursor:pointer;border-radius:4px;
+  background:linear-gradient(#22392f,#0b1a14);padding:11px 16px 13px;text-align:left;
+  box-shadow:inset 0 1px 0 rgba(196,238,214,.22),inset 0 -3px 0 rgba(0,0,0,.45),0 3px 0 #020806,0 5px 8px rgba(0,0,0,.4)}
+.k:active,.guess button:active:not(:disabled),.tour .nav button:active,.run:active,.chip:active,.key:active,.open:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(196,238,214,.12),0 1px 0 #020806,0 2px 3px rgba(0,0,0,.4)}
+.card .show,.run{background:linear-gradient(#d8f8e6,#a9dcc4);color:#052016;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -3px 0 rgba(0,40,28,.25),0 3px 0 #3c6e58,0 5px 8px rgba(0,0,0,.4),0 0 22px rgba(150,240,200,.3)}
 .guess{display:flex;flex-wrap:wrap;gap:10px}
 .guess button{font-size:15px}
-.guess button:disabled{cursor:default;color:#9d978d}
+.guess button:disabled{cursor:default;color:#6f9a87}
 /* after a guess: the key you pressed stays down, the right one gets a lit lamp */
-.guess button.picked{transform:translateY(2px);box-shadow:inset 0 2px 4px rgba(0,0,0,.6),0 1px 0 #1b1a19}
-.guess button.right{color:#ffe2bf}
+.guess button.picked{transform:translateY(2px);box-shadow:inset 0 2px 4px rgba(0,0,0,.6),0 1px 0 #020806}
+.guess button.right{color:#ecfff4}
 .guess button.right:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:1px;
-  background:radial-gradient(circle at 40% 35%,#fff1d6,#ff9a5a 45%,#d4492a);box-shadow:0 0 8px 2px rgba(255,140,80,.6)}
+  background:#030806;box-shadow:0 0 0 1.5px var(--mint),0 0 8px 3px rgba(150,240,200,.6)}
 .card .show{align-self:flex-start;font-size:15px}
-.card .share,.card .tcode button{align-self:flex-start;background:none;box-shadow:none;color:#7a2e1c;padding:2px 0;text-decoration:underline;text-underline-offset:3px;letter-spacing:.04em}
+.card .share,.card .tcode button{align-self:flex-start;background:none;box-shadow:none;color:var(--link);padding:2px 0;text-decoration:underline;text-underline-offset:3px;letter-spacing:.04em}
 .card .share{overflow-wrap:anywhere}
 .tour .nav{display:flex;gap:10px;justify-content:space-between;margin-top:4px}
 .tour .nav button:disabled{opacity:.4;cursor:default}
-.card .x{font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#7a2e1c;background:none;border:0;padding:0;cursor:pointer}
-/* the machine's answer panel: beige plastic, a dark window of number wheels, three lamps */
-.panel{color:var(--pink);background:linear-gradient(#ddd4c1,#c9bea8);padding:16px 18px 18px;border-radius:6px;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,0,0,.15),0 16px 28px rgba(0,0,0,.5);min-width:0}
+.card .x{font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--link);background:none;border:0;padding:0;cursor:pointer}
+/* the machine's answer panel: green-black steel, a dark window of glowing number wheels, three black-sun lamps */
+.panel{--pink:#ecfff4;--pdim:#7fb39b;color:var(--pink);background:#0d241b url(steel.jpg) center/500px;padding:16px 18px 18px;border-radius:6px;
+  box-shadow:inset 0 1px 0 rgba(196,238,214,.18),inset 0 -2px 0 rgba(0,0,0,.3),0 0 0 1px rgba(0,0,0,.6),0 16px 28px rgba(0,0,0,.55);min-width:0}
 .plate{font:600 12px var(--cond);letter-spacing:.14em;text-transform:uppercase;color:var(--pdim)}
 .plate .time{letter-spacing:.04em;text-transform:none;font-weight:500}
 .lamps{display:flex;gap:12px;margin:14px 0 4px}
 .lamp{flex:1;text-align:center;font:600 11px/1.25 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--pdim)}
 .lamp i{display:block;width:28px;height:28px;margin:0 auto 6px;border-radius:50%;
-  background:radial-gradient(circle at 40% 35%,#8a3a2a,#3d140d 70%);box-shadow:0 0 0 4px #b8b1a3,0 0 0 5px #8b857a,inset 0 2px 4px rgba(0,0,0,.6)}
+  background:#030806;box-shadow:0 0 0 1.5px rgba(196,238,214,.45),-2px 0 0 1.5px rgba(222,40,120,.35),2px 0 0 1.5px rgba(40,214,226,.35),0 0 0 6px rgba(0,0,0,.35)}
 .lamp.on{color:var(--pink)}
-.lamp.on i{background:radial-gradient(circle at 45% 40%,#fff1d6,#ff9a5a 35%,#d4492a 75%);box-shadow:0 0 0 4px #b8b1a3,0 0 0 5px #8b857a,0 0 18px 6px rgba(255,140,80,.45)}
+.lamp.on i{background:#030806;box-shadow:0 0 0 2px var(--mint),-3px 0 0 2px rgba(222,40,120,.6),3px 0 0 2px rgba(40,214,226,.6),0 0 18px 7px rgba(150,240,200,.5)}
 .idle .note{font-size:15px;color:var(--pdim);margin:10px 0 0}
 .out{display:flex;flex-direction:column;gap:10px;margin-top:10px;min-height:40px}
 .row{min-width:0}
 /* several answers: each one carries the line it came from, one row each, so you can tell them apart */
 #answers{container-type:inline-size}
-.row.lab{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 14px;padding-top:9px;border-top:1px dashed rgba(60,50,40,.3)}
+.row.lab{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 14px;padding-top:9px;border-top:1px dashed rgba(196,238,214,.22)}
 .row.lab .ans{display:contents}
 .row.lab>:not(.ans):not(.src){grid-column:1/-1}
-.src{grid-column:1/-1;font:500 14px/1.35 var(--mono);color:#5d5446;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.src{grid-column:1/-1;font:500 14px/1.35 var(--mono);color:#8fc2aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .src small{font:600 10.5px var(--cond);letter-spacing:.12em;text-transform:uppercase;color:var(--pdim);margin-right:8px}
 .row.lab .val{justify-self:start}   /* a short number keeps a short window of wheels, not a long empty bar */
 .row.lab .wheels{flex:none}
@@ -98,26 +101,26 @@ h1{font:700 52px/1 var(--cond);letter-spacing:.01em;text-transform:uppercase;mar
 }
 .ans{display:flex;gap:10px;align-items:center;justify-content:space-between}
 .val{font:600 17px/1.5 var(--mono);color:var(--pink);overflow-wrap:anywhere;min-width:0}
-/* number wheels: one per digit, an orange tab under each digit that is locked for good */
+/* number wheels: one per digit, a cyan tab under each digit that is locked for good */
 .iw{margin-top:8px}
-.wheels{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:stretch;padding:7px 8px 9px;background:linear-gradient(#141312,#2b2a28 45%,#121110);border-radius:3px;
-  box-shadow:inset 0 3px 6px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.5);row-gap:6px;flex:1;min-width:0}
-.wheels .w{width:1.1em;text-align:center;font:600 19px/1.45 var(--mono);color:#f2eee6;margin:0 1px;
-  background:linear-gradient(#222 0,#3c3b38 25%,#4a4844 50%,#3c3b38 75%,#1d1d1c 100%);border-bottom:3px solid var(--orange)}
-.wheels .w.blank{border-bottom-color:#2f2e2c}
-.wheels .dots{color:#8d877d;font:600 19px/1.45 var(--mono);padding-right:2px}
+.wheels{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:stretch;padding:7px 8px 9px;background:linear-gradient(#030806,#0c1a14 45%,#020604);border-radius:3px;
+  box-shadow:inset 0 3px 6px rgba(0,0,0,.9),0 1px 0 rgba(196,238,214,.2);row-gap:6px;flex:1;min-width:0}
+.wheels .w{width:1.1em;text-align:center;font:600 19px/1.45 var(--mono);color:#e2ffee;margin:0 1px;text-shadow:0 0 8px rgba(150,240,200,.55);
+  background:linear-gradient(#08130e 0,#15291f 25%,#1c3428 50%,#15291f 75%,#06100b 100%);border-bottom:3px solid var(--orange)}
+.wheels .w.blank{border-bottom-color:#14261f}
+.wheels .dots{color:#5f8f7a;font:600 19px/1.45 var(--mono);padding-right:2px}
 .wnum{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
 .wnum .wheels{align-self:stretch}
 .rest{color:var(--pdim);font:500 14px/1.45 var(--mono);white-space:pre-wrap}
 .row.dim .val{color:var(--pdim)}
-.row.bad .val{color:#9c2f1c}
+.row.bad .val{color:#ff6aa4}
 .sing{display:flex;gap:18px;margin-top:6px}
 .sing a{text-decoration:none}
-.whyb{flex:none;font:600 13px var(--cond);letter-spacing:.06em;text-transform:uppercase;color:#7a2e1c;background:transparent;border:0;padding:4px 2px;cursor:pointer}
-.why{color:#4d463c;font-size:14.5px;line-height:1.5;margin:8px 0 2px}
+.whyb{flex:none;font:600 13px var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--plink);background:transparent;border:0;padding:4px 2px;cursor:pointer}
+.why{color:var(--ptext);font-size:14.5px;line-height:1.5;margin:8px 0 2px}
 .empty{color:var(--pdim);font-size:15px}
-.report,.copyl{font:500 14px var(--sans);color:#7a2e1c;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:2px 0;cursor:pointer;align-self:flex-start;text-align:left;overflow-wrap:anywhere}
-.panel details{border-top:1px solid rgba(60,50,40,.25);padding-top:10px;margin-top:6px;color:#4d463c}
+.report,.copyl{font:500 14px var(--sans);color:var(--plink);text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:2px 0;cursor:pointer;align-self:flex-start;text-align:left;overflow-wrap:anywhere}
+.panel details{border-top:1px solid rgba(196,238,214,.2);padding-top:10px;margin-top:6px;color:var(--ptext)}
 details{font-size:15px;line-height:1.55}
 summary{cursor:pointer;font-weight:600}
 details code{font-family:var(--mono);font-size:14px}
@@ -125,65 +128,65 @@ details ul{padding-left:18px;margin:10px 0 0;display:flex;flex-direction:column;
 /* hunt map */
 .hunt .head{font:600 15px/1.45 var(--mono)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0}
-.lg{display:flex;align-items:center;gap:6px;font:500 14px var(--sans);color:#4d463c}
-.lg i{width:12px;height:12px;border-radius:2px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.lg{display:flex;align-items:center;gap:6px;font:500 14px var(--sans);color:var(--ptext)}
+.lg i{width:12px;height:12px;border-radius:2px;flex:none;box-shadow:inset 0 0 0 1px rgba(196,238,214,.25)}
 .lg b{font-weight:600;color:var(--pink)}
-.grid{display:grid;gap:3px;background:#1d1b19;padding:4px;border-radius:3px}
+.grid{display:grid;gap:3px;background:#020604;padding:4px;border-radius:3px}
 .sq{aspect-ratio:1;border:0;border-radius:1px;padding:0;cursor:pointer;min-width:0}
-.sq[aria-pressed="true"]{outline:2px solid #fff4e0;outline-offset:1px}
+.sq[aria-pressed="true"]{outline:2px solid #e2ffee;outline-offset:1px}
 .cols{display:grid;gap:3px;margin-top:4px;padding:0 4px}
 .cols span{font:400 11px var(--mono);color:var(--pdim);text-align:center}
 .pickd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px;font:500 15px var(--mono)}
 .open{font-size:13px;padding:8px 12px 10px}
 /* links to everything else */
 .more{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
-.more>*{display:block;color:var(--ink);text-decoration:none;border:0;border-top:2px solid rgba(239,232,216,.35);background:none;padding:10px 0 0;font:15px/1.4 var(--sans);text-align:left;cursor:pointer}
-.more>* b{display:block;font:600 13px var(--cond);letter-spacing:.1em;text-transform:uppercase;color:#f0b48f;margin-bottom:2px}
-.more>*:hover b{color:#ffd2b0}
-/* write your own: a dark screen set in the beige panel, the machine's keys, the orange RUN key */
+.more>*{display:block;color:var(--ink);text-decoration:none;border:0;border-top:2px solid rgba(196,238,214,.3);background:none;padding:10px 0 0;font:15px/1.4 var(--sans);text-align:left;cursor:pointer}
+.more>* b{display:block;font:700 13px var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--cyan);margin-bottom:2px}
+.more>*:hover b{color:var(--mint)}
+/* write your own: a dark screen set in the steel panel, the machine's keys, the mint RUN key */
 .own{display:flex;flex-direction:column;gap:14px}
 .own .plate{font-size:13px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:thin}
 /* more examples off to the right: the row fades out there, so it reads as a row you can scroll */
 .chips.more-right{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
 .chip{flex:none;font-size:13px;padding:9px 12px 11px}
-.chip[aria-pressed="true"]{color:#ffd2a6;background:linear-gradient(#5a4a3e,#3a2f28)}
-.edit{background:var(--win);border-radius:4px;box-shadow:inset 0 3px 8px rgba(0,0,0,.85),0 1px 0 rgba(255,255,255,.5)}
+.chip[aria-pressed="true"]{color:var(--cyan);background:linear-gradient(#24493b,#10241c)}
+.edit{background:var(--win);border-radius:4px;box-shadow:inset 0 3px 8px rgba(0,0,0,.85),0 1px 0 rgba(196,238,214,.2)}
 textarea{display:block;width:100%;box-sizing:border-box;min-height:190px;max-height:70vh;resize:vertical;background:transparent;border:0;
-  color:#f0e9da;caret-color:var(--amber);font:400 16px/1.6 var(--mono);padding:14px 16px;tab-size:4;white-space:pre;overflow:auto}
+  color:#d6f6e4;caret-color:var(--mint);font:400 16px/1.6 var(--mono);padding:14px 16px;tab-size:4;white-space:pre;overflow:auto}
 /* the keys sit in their own row under the screen, never on top of your code: 6 across, or 3 + 3 on a phone */
 .keys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:-4px}
 .key{font:600 15px var(--mono);text-transform:none;letter-spacing:0;padding:7px 4px 9px;text-align:center}
 @media (max-width:520px){.keys{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .run{font-size:17px;letter-spacing:.14em;text-align:center;padding:14px}
-.run.stop{background:linear-gradient(#4b4845,#2e2c2a);color:#ffd2a6;box-shadow:inset 0 1px 0 rgba(255,255,255,.17),inset 0 -3px 0 rgba(0,0,0,.45),0 3px 0 #1b1a19}
+.run.stop{background:linear-gradient(#22392f,#0b1a14);color:var(--cyan);box-shadow:inset 0 1px 0 rgba(196,238,214,.22),inset 0 -3px 0 rgba(0,0,0,.45),0 3px 0 #020806}
 .hint{font-size:15px;margin:0}
-.own .hint,.own details{color:#4d463c}
+.own .hint,.own details{color:var(--ptext)}
 .kbd-hint{margin:-4px 2px 0}
 @media (pointer:coarse){.kbd-hint{display:none}}
 /* how does it know: x = 5 squared forever, with the digits that can never change again lit up */
-.how{color:var(--soft);border-top:2px solid rgba(239,232,216,.35);padding-top:12px}
+.how{color:var(--soft);border-top:2px solid rgba(196,238,214,.3);padding-top:12px}
 .how summary{color:var(--ink)}
 .live{margin-top:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .live>*{min-width:0}   /* a long line of digits must never widen the box: on a small phone that made the page jump */
 @media (min-width:640px){.live{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
 .live .cap{font:600 12px var(--cond);letter-spacing:.14em;text-transform:uppercase;color:var(--pdim);margin:0 0 8px}
-.steps{font:400 15px/1.55 var(--mono);color:#8d877d;height:calc(1.55em * 8 + 4px);overflow:hidden;background:var(--win);border-radius:3px;padding:8px 12px;box-shadow:inset 0 3px 8px rgba(0,0,0,.85)}
+.steps{font:400 15px/1.55 var(--mono);color:#5f8f7a;height:calc(1.55em * 8 + 4px);overflow:hidden;background:var(--win);border-radius:3px;padding:8px 12px;box-shadow:inset 0 3px 8px rgba(0,0,0,.85)}
 @media (max-width:360px){.steps{font-size:13px}}
 .steps div{white-space:nowrap;overflow:hidden;text-overflow:clip}
-.steps b{color:var(--amber);font-weight:600}
-.steps .lim{color:#f0e9da;margin-top:4px}
-.three{display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.45;color:#4d463c;margin:0;padding:0;list-style:none}
+.steps b{color:var(--mint);font-weight:700;text-shadow:0 0 8px rgba(150,240,200,.5)}
+.steps .lim{color:#e2ffee;margin-top:4px}
+.three{display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.45;color:var(--ptext);margin:0;padding:0;list-style:none}
 .three strong{color:var(--pink);font-weight:600}
-.three .g{color:#a14a12}
-.live .hint{color:#4d463c;font-size:14px}
-.live .hint a{color:#7a2e1c}
+.three .g{color:var(--mint)}
+.live .hint{color:var(--ptext);font-size:14px}
+.live .hint a{color:var(--plink)}
 @media (max-width:760px){
   .top{height:auto;min-height:0;box-shadow:none;margin-bottom:6px}
   .top img{position:static;display:block;height:auto}
-  .top:after{background:linear-gradient(rgba(15,9,6,.78),rgba(15,9,6,0) 42%)}
+  .top:after{background:linear-gradient(rgba(3,12,8,.8),rgba(3,12,8,0) 42%)}
   .title{position:absolute;top:0;left:0;right:0;height:auto;padding:20px max(16px,env(safe-area-inset-left,0px)) 0}
-  h1{font-size:36px;margin-bottom:8px}
+  h1{font-size:34px;margin-bottom:8px}
   .lead{font-size:17px;margin:0}
   .sub{display:none}
   .deck{grid-template-columns:minmax(0,1fr);gap:18px}
@@ -195,7 +198,7 @@ textarea{display:block;width:100%;box-sizing:border-box;min-height:190px;max-hei
 }
 </style>
 <header class="top">
-  <picture><source media="(max-width:760px)" srcset="desk-phone.jpg"><img src="desk.jpg" alt="The Past Forever machine on a desk: number wheels showing 1 divided by 7, three lamps, a card slot and a RUN key" width="1800" height="600"></picture>
+  <picture><source media="(max-width:760px)" srcset="machine-phone.jpg"><img src="machine.jpg" alt="The Past Forever machine in green-black steel, a black sun rising behind it: glowing number wheels showing 1 divided by 7, three lamps, a card slot and a RUN key" width="1800" height="600"></picture>
   <div class="title">
     <h1>Past Forever</h1>
     <p class="lead">Write a loop that never ends.<br><b>Get its answer anyway, exactly.</b></p>
@@ -2624,9 +2627,9 @@ function answer(r, ms, src) {
   out.appendChild(reportLink(src, r));
   out.appendChild(copyLinkButton(src));
 }
-// ink and enamel colors, not screen colors: amber for settles, signal orange for goes wild, then muted paints for rings
-const HUES = { 'settles': '#f0b443', 'goes wild': '#e2552c', 'never settles': '#77736b', "can't see the end": '#3a3733', 'yes': '#8fae5a', 'no': '#77736b', 'stops with an error': '#9c2f1c' };
-const RINGS = ['#6d8fb0', '#7fa392', '#a7789a', '#c9a46a', '#8b9a5b', '#b5866b'];
+// the profile's colors: mint for settles, magenta for goes wild, dark greens for the rest, then cyan and rose tints for rings
+const HUES = { 'settles': '#c4eed6', 'goes wild': '#de2878', 'never settles': '#3e7c64', "can't see the end": '#16302a', 'yes': '#6fe0b8', 'no': '#3e7c64', 'stops with an error': '#ff6aa4' };
+const RINGS = ['#28d6e2', '#7fb39b', '#b35c8f', '#9fd6c0', '#2f9c86', '#d27aa8'];
 function hueFor(label, rings) {
   if (HUES[label]) return HUES[label];
   if (!rings.has(label)) rings.set(label, RINGS[rings.size % RINGS.length]);
@@ -2663,7 +2666,7 @@ function huntRow(l) {
   pb.onclick = () => { pw.hidden = !pw.hidden; pb.textContent = pw.hidden ? 'what these mean' : 'hide'; };
   const tameOf = (it) => { let t = 0; if (it.wild) while (t < it.wild.length && it.wild[t] === it.wild[0]) t++; return t; };
   const tames = h.items.filter((it) => it.wild).map(tameOf), tLo = Math.min(...tames), tHi = Math.max(...tames);
-  if (tames.length) row.appendChild(el('div', 'why', 'Brighter orange squares are liars: they look calm for many digits, then go wild. Tap the brightest one, then Zoom in to look closer.'));
+  if (tames.length) row.appendChild(el('div', 'why', 'Brighter magenta squares are liars: they look calm for many digits, then go wild. Tap the brightest one, then Zoom in to look closer.'));
   const n = h.items.length, per = n <= 200 ? 10 : n <= 800 ? 20 : 40;
   const grid = el('div', 'grid'); grid.style.gridTemplateColumns = 'repeat(' + per + ', 1fr)';
   const lo = BigInt(h.lo);
@@ -2747,7 +2750,7 @@ function codeFromHash() {
   setTimeout(() => $('own').scrollIntoView({ block: 'start' }), 60);
   return true;
 }
-// the live first screen: square 5 again and again, digits that can never change again turn gold
+// the live first screen: square 5 again and again, digits that can never change again light up mint
 (function live() {
   const box = $('steps'), W = 16n, M = 10n ** 24n;
   let lim = 5n; for (let i = 0; i < 40; i++) lim = lim * lim % M;     // the endless answer, last 24 digits
