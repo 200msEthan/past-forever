@@ -1,0 +1,14 @@
+{
+  "repo_url": "https://github.com/connabyss/past-forever",
+  "docs": ["*.md", "docs/**/*.md", "examples/**/*.md", "liars/**/*.md", "siege/**/*.md", "paradox/**/*.md", "page/**/*.md", "media/**/*.md"],
+  "skip": ["releases/**", "HALL_OF_FAME.md"],
+  "versions": [
+    {"source": "package.json", "patterns": ["past-forever@(\\d+\\.\\d+\\.\\d+)"]}
+  ],
+  "cli": [
+    {"commands": ["node cli.js", "npx past-forever", "past-forever"], "sources": ["cli.js"]}
+  ],
+  "run": {"prefixes": ["node cli.js "], "timeout": 120, "skip_flags": ["--wav"],
+          "phrases": ["yes (proved)", "no (proved)", "never settles", "can't see the end"]},
+  "external_links": true
+}

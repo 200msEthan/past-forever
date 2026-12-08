@@ -75,3 +75,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: v${{ needs.release.outputs.version }}
         run: gh workflow run publish.yml --repo "$GITHUB_REPOSITORY" --ref main -f tag="$TAG"
+
+  # Same reason: start the Docs Keeper by name, so docs that no longer match the new version get one fix PR.
+  docs:
+    needs: release
+    if: needs.release.outputs.released == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write  # to start the docs keeper by name
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run docs-keeper.yml --repo "$GITHUB_REPOSITORY" --ref main

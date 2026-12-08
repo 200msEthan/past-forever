@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]   # a PR branch is tested once, by its pull_request run, not twice
   pull_request:
+  # The Docs Keeper starts it by name on the pull request it opens (GitHub doesn't start checks on those by itself).
+  workflow_dispatch:
 # Read-only token: the tests only need to check out the code.
 permissions:
   contents: read
@@ -25,6 +27,7 @@ jobs:
       - run: node tests/siege.js
       - run: node tests/mcp.js
       - run: python3 page/build.py && git diff --exit-code docs/index.html docs/sing.html
+      - run: python3 tests/docs_keeper_test.py
   referee:
     runs-on: ubuntu-latest
     steps:
