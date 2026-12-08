@@ -1,0 +1,17 @@
+{
+  "name": "Try Past Forever",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "postCreateCommand": "node cli.js examples/own_square.txt",
+  "postAttachCommand": "echo; echo 'Past Forever is ready: no install, just Node. Try:'; echo '  node cli.js examples/own_square.txt --why'; echo '  node cli.js examples/graham.txt'; echo '  npx past-forever my_program.forever'; echo",
+  "customizations": {
+    "vscode": {
+      "extensions": ["connabyss.past-forever"],
+      "settings": {
+        "files.associations": { "**/examples/*.txt": "past-forever" }
+      }
+    },
+    "codespaces": {
+      "openFiles": ["examples/own_square.txt", "README.md"]
+    }
+  }
+}

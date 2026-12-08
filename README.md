@@ -5,6 +5,9 @@
 [![Tests](https://img.shields.io/github/actions/workflow/status/connabyss/past-forever/test.yml?branch=main&label=tests&labelColor=0c2c1f)](https://github.com/connabyss/past-forever/actions/workflows/test.yml)
 [![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/connabyss/past-forever?label=openssf%20scorecard&labelColor=0c2c1f)](https://scorecard.dev/viewer/?uri=github.com/connabyss/past-forever)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17428/badge)](https://www.bestpractices.dev/en/projects/17428)
+[![npm](https://img.shields.io/npm/v/past-forever?label=npm&labelColor=0c2c1f)](https://www.npmjs.com/package/past-forever)
+[![VS Code Marketplace](https://img.shields.io/visual-studio-marketplace/v/connabyss.past-forever?label=vs%20code&labelColor=0c2c1f)](https://marketplace.visualstudio.com/items?itemName=connabyss.past-forever)
+[![Open VSX](https://img.shields.io/open-vsx/v/connabyss/past-forever?label=open%20vsx&labelColor=0c2c1f)](https://open-vsx.org/extension/connabyss/past-forever)
 
 <p align="center"><a href="BREAK_IT.md"><img src="https://raw.githubusercontent.com/connabyss/past-forever/sign/sign.jpg" width="480" alt="Past Forever has gone this many days without being broken. Catch it out and the sign drops to 0 with your name on it: see BREAK_IT.md."></a><br><sub><a href="https://raw.githubusercontent.com/connabyss/past-forever/sign/stats.json">The sign's numbers as text</a></sub></p>
 
@@ -37,6 +40,10 @@ you write loops in them.
 git clone https://github.com/connabyss/past-forever && cd past-forever
 node cli.js examples/graham.txt     # …262464195387, the end of Graham's number
 ```
+
+No install at all: [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/connabyss/past-forever?quickstart=1)
+opens this repo in a browser editor with Node ready and the colors on. Or run your own file with
+`npx past-forever my_program.forever`.
 
 Same trick, other answers: `1 ÷ 7 = …142857143` (check: `142857143 × 7 = 1000000001`, and the more 142857s you
 add, the more zeros), and the last digits of [Graham's number](GUIDE.md#the-last-digits-of-grahams-number), which you can
@@ -133,6 +140,23 @@ open challenges too, like a liar that stays calm for 10,000 digits: [BREAK_IT.md
 
 To check any claim here yourself, or to rerun someone else's check, open a case: [CASES.md](CASES.md) has the
 steps and the list so far.
+
+## A real language, with receipts
+
+- **A spec that says how sure it is.** [SPEC.md](SPEC.md) has the whole language in one place, and every rule is tagged
+  proved, proved twice (a separate checker re-proves it), tested or conjectured. The [grammar](grammar.ebnf) is formal
+  EBNF, and the 43 [conformance programs](CONFORMANCE.md) are checked byte for byte on every pull request.
+- **Installs like any language.** `npx past-forever` from [npm](https://www.npmjs.com/package/past-forever), published
+  straight from GitHub Actions with a signed provenance record and no token anywhere. Programs are `.forever` files.
+- **Editor colors.** Install **Past Forever** from the
+  [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=connabyss.past-forever) or
+  [Open VSX](https://open-vsx.org/extension/connabyss/past-forever) (VSCodium, Cursor and others). A test fails if the
+  language gets a word the colors don't know.
+- **Checked three ways.** `node tests/run.js` (900+ checks), a referee that throws thousands of random loops at plain
+  arithmetic, and a [second checker in Python](tests/certify.py) that shares no code with the engine. Strangers attack
+  it in the [Siege](siege/README.md), and the ones who broke it are in the [Hall of Fame](HALL_OF_FAME.md).
+- **Run like a serious project.** [OpenSSF Best Practices](https://www.bestpractices.dev/en/projects/17428) passing,
+  [Scorecard](https://scorecard.dev/viewer/?uri=github.com/connabyss/past-forever) on every merge, and release notes for every version in [releases/](releases/).
 
 ## More
 

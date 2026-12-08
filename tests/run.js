@@ -655,6 +655,9 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   is(all.every((re) => { try { new RegExp(re, 'u'); return true; } catch (e) { return false; } }), true, 'editors/vscode: every grammar pattern is a valid regex');
   const ext = JSON.parse(fs.readFileSync(path.join(root, 'editors', 'vscode', 'package.json'), 'utf8'));
   is(ext.contributes.languages[0].extensions.join(','), '.forever', 'editors/vscode: the extension claims .forever files');
+  const dc = JSON.parse(fs.readFileSync(path.join(root, '.devcontainer', 'devcontainer.json'), 'utf8'));
+  is(dc.customizations.vscode.extensions.join(','), ext.publisher + '.' + ext.name, 'devcontainer: Codespaces installs the published extension');
+  is(fs.existsSync(path.join(root, dc.customizations.codespaces.openFiles[0])), true, 'devcontainer: the file it opens exists');
   is(ext.contributes.grammars[0].scopeName, g.scopeName, 'editors/vscode: the extension points at the grammar it ships');
   const lc = JSON.parse(fs.readFileSync(path.join(root, 'editors', 'vscode', 'language-configuration.json'), 'utf8'));
   const rules = { increaseIndentPattern: lc.indentationRules.increaseIndentPattern, 'onEnterRules beforeText': lc.onEnterRules[0].beforeText };
