@@ -1,0 +1,55 @@
+"""Offline check for the welcome workflow's merge thank-yous: a fake `gh`, no network. Runs under pytest or on
+its own (python3 tests/<this file>). The sweep reads every pull request updated in the last 2 days, and an old
+merged one shows up there too when someone comments on it or labels it. It must thank only fresh merges, or
+a thank-you lands weeks late (or twice)."""
+import os
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import textwrap
+from pathlib import Path
+
+FLOW = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "welcome.yml").read_text(encoding="utf-8")
+PR_SCRIPT = textwrap.dedent(FLOW.split("  pull-requests:\n", 1)[1].split("- run: |\n", 1)[1])
+
+FAKE_GH = r'''#!/usr/bin/env bash
+args="$*"
+case "$args" in
+  *"pulls?state=all"*) printf '%s' "$FAKE_PULLS" ;;
+  *"/files"*) echo "README.md" ;;
+  *"/comments -f body="*) printf '%s\n===\n' "$args" >> "$FAKE_LOG" ;;
+  *"comments?per_page"*) echo "" ;;
+  *"search/issues"*) echo 0 ;;
+esac
+'''
+
+
+def run_sweep(pulls):
+    with tempfile.TemporaryDirectory() as tmp:
+        gh = Path(tmp) / "gh"
+        gh.write_text(FAKE_GH, encoding="utf-8")
+        gh.chmod(gh.stat().st_mode | stat.S_IEXEC)
+        log = Path(tmp) / "posts.log"
+        log.write_text("", encoding="utf-8")
+        env = dict(os.environ, PATH=f"{tmp}{os.pathsep}{os.environ['PATH']}", REPO="connabyss/x",
+                   OWNER_LOGIN="connabyss", EASY="E", GUIDE="G", DISCUSS="D", AUTO="auto", NAME="X",
+                   RELEASE_NOTE="", PLAYGROUND="", SINCE="2026-12-01T12:00:00Z", FAKE_PULLS=pulls, FAKE_LOG=str(log))
+        subprocess.run(["bash", "-c", PR_SCRIPT], env=env, check=True, capture_output=True, text=True)
+        return log.read_text(encoding="utf-8").split("===\n")[:-1]
+
+
+def test_only_fresh_merges_are_thanked():
+    if sys.platform == "win32" or not shutil.which("bash"):
+        return  # the workflow step is bash
+    t = "\t2026-11-01T00:00:00Z\tfix: a thing\t\n"  # created_at, title, issues it closes
+    posts = run_sweep("1\tamy\tUser\tclosed\t2026-12-02T01:00:00Z" + t   # merged yesterday: thanked
+                      + "2\tben\tUser\tclosed\t2026-11-10T01:00:00Z" + t)  # merged weeks ago, just commented on
+    assert len(posts) == 1, posts
+    assert "issues/1/comments" in posts[0] and "Merged! Thank you, @amy." in posts[0]
+
+
+if __name__ == "__main__":
+    test_only_fresh_merges_are_thanked()
+    print("welcome check: ok")
