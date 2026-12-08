@@ -79,13 +79,14 @@ jobs:
       - name: Run the checks (no install needed; they use only Node)
         if: steps.seen.outputs.skip != 'true'
         run: node tests/run.js
-      - name: Smoke test the package (packs it, installs it, runs one example)
+      - name: Smoke test the package (packs it, unpacks it, runs one example)
         if: steps.seen.outputs.skip != 'true'
         run: |
+          # Unpack the tarball instead of "npm install": nothing to fetch (no dependencies), and Scorecard counts an
+          # unpinned npm install as a risk. Running the packed cli.js proves the published files are enough on their own.
           npm pack
-          mkdir /tmp/smoke && cd /tmp/smoke && npm init -y >/dev/null
-          npm install --ignore-scripts "$GITHUB_WORKSPACE"/past-forever-*.tgz
-          npx --no-install past-forever node_modules/past-forever/examples/own_square.txt | grep -q "proved"
+          mkdir /tmp/smoke && tar -xzf past-forever-*.tgz -C /tmp/smoke
+          cd /tmp/smoke/package && node cli.js examples/own_square.txt | grep -q "proved"
       - name: Publish (trusted publishing needs npm 11.5.1 or later)
         if: steps.seen.outputs.skip != 'true'
         run: |
