@@ -30,7 +30,7 @@ rounded, like `0.1428571429` or `0.142857142857143`, because the real digits `14
 never holds all the digits. It finds the repeating pattern, so the answer is exact, and when it can't be sure it
 says `can't see the end` instead of guessing.
 
-Here it squares 5 forever. The gold digits are the ones that never change again:
+Here it squares 5 forever. The mint digits are the ones that never change again:
 
 <p align="center"><img src="media/hero.gif" width="520" alt="5 squared again and again: 25, 625, 390625... the digits on the right freeze one or more at a time, and Past Forever gives the final ending ...918212890625"></p>
 
@@ -98,7 +98,7 @@ show 3 ^ x = x
 yes  (proved)
 ```
 
-<p align="center"><img src="media/tower.gif" width="520" alt="A tower of 3s, one floor at a time: 3, 27, 7625597484987, and then numbers too long to write down. The digits on the right freeze in gold, one more each floor, and after forever the ending is ...262464195387"></p>
+<p align="center"><img src="media/tower.gif" width="520" alt="A tower of 3s, one floor at a time: 3, 27, 7625597484987, and then numbers too long to write down. The digits on the right freeze in mint, one more each floor, and after forever the ending is ...262464195387"></p>
 
 Once the tower is a few floors tall, every new floor freezes one more digit on the right. Why, in one line: two
 powers 3^a and 3^b share their last k + 1 digits whenever a and b share their last k digits (for k ≥ 2), because 3

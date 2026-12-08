@@ -12,7 +12,7 @@ const frames = []; let n = 0;
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: W, height: 2600 }, deviceScaleFactor: DSF });
   await p.goto(PAGE); await p.waitForTimeout(1500);
-  await p.addStyleTag({ content: '.kbd-hint,#own>details,#answers .gloss,.report,.copyl{display:none!important} textarea{caret-color:#f2b880;min-height:112px!important} details.how{display:none!important} body{padding-bottom:700px!important}' });
+  await p.addStyleTag({ content: '.kbd-hint,#own>details,#answers .gloss,.report,.copyl{display:none!important} textarea{caret-color:#c4eed6;min-height:112px!important} details.how{display:none!important} body{padding-bottom:700px!important}' });
   // Long loops run in a worker; #run reads Stop until the answer is in, then Run again.
   const done = () => p.waitForFunction(() => document.getElementById('run').textContent === 'Run', null, { timeout: 30000 });
   await p.click('#ownb'); await p.waitForTimeout(800);

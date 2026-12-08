@@ -1,5 +1,6 @@
 """Paints the README's safety sign as a PNG: an old enamel steel sign bolted to a block wall, with tin number cards
-in its slots and an embossed label-tape name. Everything is drawn from seeded noise, so the plate looks the same
+in its slots and an embossed label-tape name, in the "Black sun" colors of the playground and the GitHub profile
+(green-black enamel, mint ink, glowing mint digits on black tin). Everything is drawn from seeded noise, so the plate looks the same
 every day and only the cards and the label change.
 
     python3 media/sign/draw_sign.py stats.json out.png
@@ -87,9 +88,9 @@ def fit_font(name, txt, max_w, size):
 
 
 def wall():
-    """Painted cinder block, dark, lit from the upper left."""
+    """Painted cinder block, green-black, lit from the upper left."""
     img = np.zeros((H, W, 3), np.float32)
-    base = rgb("#4a4a43")
+    base = rgb("#1c3329")
     n = noise(H, W, 60, 1) * 0.6 + noise(H, W, 6, 2, 2) * 0.4
     for c in range(3):
         img[..., c] = base[c] * (0.78 + 0.35 * n)
@@ -116,7 +117,7 @@ def plate_mask(inset=0, r=26):
 
 
 def card(img, x, y, w, h, digit, seed, size=None):
-    """One tin number card sitting in a slot: off-white, slightly crooked, digit stenciled in black."""
+    """One tin number card sitting in a slot: black tin, slightly crooked, digit painted in glowing mint."""
     rng = np.random.default_rng(seed)
     ang = rng.uniform(-0.9, 0.9)
     dx, dy = rng.uniform(-3, 3), rng.uniform(-2, 4)
@@ -141,11 +142,13 @@ def card(img, x, y, w, h, digit, seed, size=None):
     sh = np.roll(np.roll(blur(m, 7), 7, 0), 4, 1)
     img *= (1 - 0.55 * sh * (1 - m))[..., None]
     wear = noise(H, W, 9, seed + 10, 3)
-    tin = np.stack([rgb("#e9e3d2")[c] * (0.86 + 0.16 * wear) for c in range(3)], -1)
+    tin = np.stack([rgb("#0b1712")[c] * (0.86 + 0.16 * wear) for c in range(3)], -1)
     lay(img, m, [0, 0, 0], 0)
     img[:] = img * (1 - m[..., None]) + tin * m[..., None]
     chips = (noise(H, W, 7, seed + 20, 3) > 0.84) * 0.8
-    lay(img, mi * (1 - chips), rgb("#1a1714"))
+    lay(img, mi * (1 - chips), rgb("#dcfbe9"))
+    glow = blur(mi, 9) * m
+    img[:] = img + (glow * 0.35)[..., None] * np.asarray(rgb("#8af0c4"), np.float32)
     edge = np.clip(blur(m, 1.5) - blur(m, 4), 0, 1)
     img *= (1 - 0.35 * edge)[..., None]
 
@@ -153,15 +156,15 @@ def card(img, x, y, w, h, digit, seed, size=None):
 def slot(img, x, y, w, h):
     """The rolled steel channel the cards slide into."""
     m = mask_from(lambda d: d.rounded_rectangle([x, y, x + w, y + h], 6, fill=255))
-    lay(img, m, rgb("#2b2a26"))
+    lay(img, m, rgb("#0d1813"))
     inner = blur(mask_from(lambda d: d.rectangle([x + 6, y + 10, x + w - 6, y + h - 4], fill=255)), 6)
     img *= (1 - 0.35 * inner * m)[..., None]
     lip = mask_from(lambda d: (d.rectangle([x - 6, y - 4, x + w + 6, y + 12], fill=255),
                                d.rectangle([x - 6, y + h - 12, x + w + 6, y + h + 4], fill=255)))
-    lay(img, lip, rgb("#8d887a"))
+    lay(img, lip, rgb("#4d6b5e"))
     hl = mask_from(lambda d: (d.line([(x - 4, y - 3), (x + w + 4, y - 3)], fill=255, width=2),
                               d.line([(x - 4, y + h - 11), (x + w + 4, y + h - 11)], fill=255, width=2)))
-    lay(img, blur(hl, 0.8), rgb("#d9d4c4"), 0.8)
+    lay(img, blur(hl, 0.8), rgb("#a9d6c2"), 0.8)
 
 
 def cards(img, txt, x, y, w, h, cw, seed):
@@ -175,7 +178,7 @@ def cards(img, txt, x, y, w, h, cw, seed):
 
 
 def dymo(img, txt, x, y, max_w, seed):
-    """Embossed label tape: black plastic, raised letters gone white, stuck on a little crooked."""
+    """Embossed label tape: black plastic, raised letters gone mint, stuck on a little crooked."""
     f = fit_font(OSWALD, txt, max_w - 50, 34)
     tw = int(f.getlength(txt) + len(txt) * 4 + 44)
     th = 58
@@ -197,7 +200,7 @@ def dymo(img, txt, x, y, max_w, seed):
     gloss = noise(H, W, 14, seed + 5, 2)
     lay(img, t, [0.06 + 0.04 * gloss.mean()] * 3)
     img[:] = img + (t * 0.05 * gloss)[..., None]
-    lay(img, l, rgb("#e7e4dc"), 0.92)
+    lay(img, l, rgb("#c4eed6"), 0.92)
     lit = np.clip(l - np.roll(np.roll(l, 2, 0), 2, 1), 0, 1)
     lay(img, lit, [1, 1, 1], 0.35)
 
@@ -206,9 +209,9 @@ def bolt(img, x, y, seed):
     m = mask_from(lambda d: d.ellipse([x - 22, y - 22, x + 22, y + 22], fill=255))
     sh = np.roll(np.roll(blur(m, 5), 5, 0), 4, 1)
     img *= (1 - 0.6 * sh * (1 - m))[..., None]
-    lay(img, m, rgb("#6e675a"))
+    lay(img, m, rgb("#3d5a4e"))
     hexm = mask_from(lambda d: d.regular_polygon((x, y, 15), 6, rotation=np.random.default_rng(seed).uniform(0, 60), fill=255))
-    lay(img, hexm, rgb("#9a9282"))
+    lay(img, hexm, rgb("#6f8f80"))
     hl = mask_from(lambda d: d.ellipse([x - 12, y - 14, x + 2, y - 4], fill=255))
     lay(img, blur(hl, 3) * hexm, [1, 1, 1], 0.4)
     rust = noise(H, W, 7, seed, 3)
@@ -226,55 +229,55 @@ def paint(stats):
     img *= (1 - 0.75 * sh * (1 - pm))[..., None]
     steel = noise(H, W, 30, 3) * 0.5 + noise(H, W, 3, 4, 2) * 0.5
     lay(img, pm, [0, 0, 0], 0)
-    for c, v in enumerate(rgb("#55524b")):
+    for c, v in enumerate(rgb("#26392f")):
         img[..., c] = img[..., c] * (1 - pm) + v * (0.8 + 0.4 * steel) * pm
 
-    # white enamel body, aged
+    # green-black enamel body, aged
     em = plate_mask(10, 20)
     age = noise(H, W, 120, 5)
-    body = np.stack([rgb("#ece6d4")[c] * (0.9 + 0.1 * age) for c in range(3)], -1)
-    yellow = np.asarray(rgb("#d9c99a"), np.float32)
-    body = body * (1 - 0.35 * age[..., None]) + yellow * 0.35 * age[..., None]
+    body = np.stack([rgb("#123326")[c] * (0.9 + 0.1 * age) for c in range(3)], -1)
+    dust = np.asarray(rgb("#2c5244"), np.float32)
+    body = body * (1 - 0.35 * age[..., None]) + dust * 0.35 * age[..., None]
     img[:] = img * (1 - em[..., None]) + body * em[..., None]
 
-    # green header band
+    # black header band
     band = em * mask_from(lambda d: d.rectangle([0, 0, W, SY + 190], fill=255))
-    green = np.stack([rgb("#1d5a38")[c] * (0.85 + 0.25 * noise(H, W, 40, 6)) for c in range(3)], -1)
+    green = np.stack([rgb("#06120d")[c] * (0.85 + 0.25 * noise(H, W, 40, 6)) for c in range(3)], -1)
     img[:] = img * (1 - band[..., None]) + green * band[..., None]
 
     # border stripe, screen printed
     stripe = mask_from(lambda d: d.rounded_rectangle([SX + 30, SY + 30, SX + SW - 30, SY + SH - 30], 14, outline=255, width=6))
     stripe *= 1 - band
-    lay(img, stripe, rgb("#1d5a38"), 0.95)
+    lay(img, stripe, rgb("#6fae94"), 0.95)
     stripe2 = mask_from(lambda d: d.rounded_rectangle([SX + 30, SY + 30, SX + SW - 30, SY + SH - 30], 14, outline=255, width=6)) * band
-    lay(img, stripe2, rgb("#ece6d4"), 0.9)
+    lay(img, stripe2, rgb("#6fae94"), 0.9)
 
     ink_wear = noise(H, W, 4, 7, 2)
     def ink(m, color, wear=0.86):
         lay(img, m * (ink_wear < wear), color)
 
-    ink(text_mask("PAST FOREVER", font(OSWALD, 104), (W / 2, SY + 103), spacing=14), rgb("#efe9d8"))
-    ink(text_mask("THIS ENGINE HAS GONE", font(OSWALD, 52), (W / 2, SY + 240), spacing=6), rgb("#1b1916"))
+    ink(text_mask("PAST FOREVER", font(OSWALD, 104), (W / 2, SY + 103), spacing=14), rgb("#d6f6e4"))
+    ink(text_mask("THIS ENGINE HAS GONE", font(OSWALD, 52), (W / 2, SY + 240), spacing=6), rgb("#a9dcc4"))
 
     n = "-" if days is None else str(days)
     cw, ch = 132, 210
     sw = len(n) * cw + (len(n) - 1) * 10 + 60
     cards(img, n, (W - sw) / 2, SY + 290, sw, ch, cw, 100)
-    ink(text_mask("DAYS WITHOUT BEING BROKEN", font(OSWALD, 52), (W / 2, SY + 548), spacing=6), rgb("#1b1916"))
+    ink(text_mask("DAYS WITHOUT BEING BROKEN", font(OSWALD, 52), (W / 2, SY + 548), spacing=6), rgb("#a9dcc4"))
 
     # bottom row: ruled boxes, like the old plant signs
     y0, y1 = SY + 598, SY + SH - 48
     rule = mask_from(lambda d: (d.line([(SX + 30, y0), (SX + SW - 30, y0)], fill=255, width=4),
                                 d.line([(SX + 470, y0), (SX + 470, y1)], fill=255, width=4),
                                 d.line([(SX + 760, y0), (SX + 760, y1)], fill=255, width=4)))
-    ink(rule, rgb("#1d5a38"))
+    ink(rule, rgb("#6fae94"))
     small = font(OSWALD, 25)
-    ink(text_mask("BEST PREVIOUS RECORD", small, (SX + 124, y0 + 30), anchor="lm", spacing=3), rgb("#1b1916"))
-    ink(text_mask("TIMES BROKEN", small, (SX + 494, y0 + 30), anchor="lm", spacing=3), rgb("#1b1916"))
-    ink(text_mask("LAST BROKEN BY", small, (SX + 784, y0 + 30), anchor="lm", spacing=3), rgb("#1b1916"))
+    ink(text_mask("BEST PREVIOUS RECORD", small, (SX + 124, y0 + 30), anchor="lm", spacing=3), rgb("#a9dcc4"))
+    ink(text_mask("TIMES BROKEN", small, (SX + 494, y0 + 30), anchor="lm", spacing=3), rgb("#a9dcc4"))
+    ink(text_mask("LAST BROKEN BY", small, (SX + 784, y0 + 30), anchor="lm", spacing=3), rgb("#a9dcc4"))
     rec = "-" if record is None else str(record)
     cards(img, rec, SX + 124, y0 + 52, len(rec) * 54 + (len(rec) - 1) * 10 + 34, 82, 54, 300)
-    ink(text_mask("DAYS", font(OSWALD, 34), (SX + 124 + len(rec) * 64 + 54, y0 + 95), anchor="lm", spacing=3), rgb("#1b1916"))
+    ink(text_mask("DAYS", font(OSWALD, 34), (SX + 124 + len(rec) * 64 + 54, y0 + 95), anchor="lm", spacing=3), rgb("#a9dcc4"))
     cnt = str(count)
     cards(img, cnt, SX + 494, y0 + 52, len(cnt) * 54 + (len(cnt) - 1) * 10 + 34, 82, 54, 400)
     dymo(img, last or "NOBODY YET", SX + 784, y0 + 66, SW - 784 - 110, 500)
@@ -284,14 +287,14 @@ def paint(stats):
     chip = (noise(H, W, 22, 8, 4) * 0.8 + (1 - edge_d) * 0.75) > 0.88
     spots = (noise(H, W, 16, 9, 4) > 0.90) & (noise(H, W, 80, 19) > 0.6)
     chipm = blur(((chip | spots) * em).astype(np.float32), 0.7)
-    lay(img, chipm, rgb("#2e2a25"))
+    lay(img, chipm, rgb("#1b211e"))
     rim = np.clip(blur(chipm, 2) - chipm, 0, 1)
     lay(img, rim * em, rgb("#5b3518"), 0.6)
     for (bx, by, s) in [(SX + 62, SY + 62, 11), (SX + SW - 62, SY + 62, 12), (SX + 62, SY + SH - 62, 13), (SX + SW - 62, SY + SH - 62, 14)]:
         bolt(img, bx, by, s)
         run = mask_from(lambda d: d.polygon([(bx - 10, by + 20), (bx + 10, by + 20), (bx + 6, by + 220), (bx - 4, by + 200)], fill=255))
         run = blur(run, 7) * noise(H, W, 12, s + 40, 3) * em
-        lay(img, run, rgb("#7a4420"), 0.45)
+        lay(img, run, rgb("#7a4420"), 0.3)
     grime = noise(H, W, 200, 10) * 0.5 + np.linspace(0, 0.5, H, dtype=np.float32)[:, None]
     img *= (1 - 0.22 * grime * pm)[..., None]
     streaks = blur(noise(H, W, 3, 11, 1) * (noise(H, W, 90, 12) > 0.55), 1)
@@ -314,9 +317,9 @@ def paint(stats):
     sheen = np.exp(-(((xx - 560) / 340) ** 2 + ((yy - 300) / 220) ** 2))
     img += (0.06 * sheen * em)[..., None]
 
-    # camera: warm grade, grain, a touch of vignette
+    # camera: cool green grade, grain, a touch of vignette
     img = img ** 1.05
-    img *= np.asarray([1.03, 1.0, 0.94], np.float32)
+    img *= np.asarray([0.95, 1.0, 0.98], np.float32)
     img += (np.random.default_rng(14).normal(0, 0.012, (H, W)).astype(np.float32))[..., None]
     out = Image.fromarray(np.clip(img * 255, 0, 255).astype(np.uint8))
     return out.resize((1200, 750), Image.LANCZOS)
