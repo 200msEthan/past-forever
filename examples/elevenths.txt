@@ -1,0 +1,11 @@
+# Elevenths side by side: 1/11 through 10/11 all repeat a two-digit block to the left (90, 81, 72 … 09), each with its own last digit.
+show 1 / 11
+show 2 / 11
+show 3 / 11
+show 4 / 11
+show 5 / 11
+show 6 / 11
+show 7 / 11
+show 8 / 11
+show 9 / 11
+show 10 / 11
