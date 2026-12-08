@@ -1,0 +1,72 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Past Forever",
+  "scopeName": "source.past-forever",
+  "fileTypes": ["forever"],
+  "patterns": [
+    { "include": "#comment" },
+    { "include": "#input" },
+    { "include": "#hunt" },
+    { "include": "#keywords" },
+    { "include": "#functions" },
+    { "include": "#constants" },
+    { "include": "#numbers" },
+    { "include": "#operators" }
+  ],
+  "repository": {
+    "comment": {
+      "patterns": [
+        { "name": "comment.line.number-sign.past-forever", "match": "#.*$" },
+        { "name": "comment.line.double-dash.past-forever", "match": "--.*$" }
+      ]
+    },
+    "input": {
+      "match": "^\\s*(input)\\s+([A-Za-z_][A-Za-z_0-9]*)",
+      "captures": {
+        "1": { "name": "keyword.other.input.past-forever" },
+        "2": { "name": "variable.parameter.input.past-forever" }
+      }
+    },
+    "hunt": {
+      "match": "\\b(hunt)\\s+([A-Za-z_][A-Za-z_0-9]*)\\s+(from)\\b",
+      "captures": {
+        "1": { "name": "keyword.control.hunt.past-forever" },
+        "2": { "name": "variable.other.hunt.past-forever" },
+        "3": { "name": "keyword.control.past-forever" }
+      }
+    },
+    "keywords": {
+      "patterns": [
+        { "name": "keyword.control.forever.past-forever", "match": "\\bforever(?=\\s*:)" },
+        { "name": "keyword.control.past-forever", "match": "\\b(repeat|if|else|hunt|from|to)\\b" },
+        { "name": "keyword.other.output.past-forever", "match": "\\b(show|why|sing)\\b" },
+        { "name": "keyword.other.digits.past-forever", "match": "\\b(digits\\s+of)\\b" },
+        { "name": "storage.type.count.past-forever", "match": "\\bcount\\b" },
+        { "name": "keyword.other.word.past-forever", "match": "\\b(ends\\s+in|is\\s+a|is|and|or|not|mod)\\b" }
+      ]
+    },
+    "functions": {
+      "match": "\\b(backwards|digitsum|length|palindrome)(?=\\s*\\()",
+      "name": "support.function.builtin.past-forever"
+    },
+    "constants": {
+      "patterns": [
+        { "name": "constant.language.boolean.past-forever", "match": "\\b(yes|no)\\b" },
+        { "name": "constant.language.forever.past-forever", "match": "\\bforever\\b" },
+        { "name": "constant.language.test.past-forever", "match": "\\b(palindrome|even|odd)\\b" }
+      ]
+    },
+    "numbers": {
+      "name": "constant.numeric.integer.past-forever",
+      "match": "\\b[0-9][0-9_]*\\b"
+    },
+    "operators": {
+      "patterns": [
+        { "name": "keyword.operator.comparison.past-forever", "match": "<=|>=|!=|==|[<>≤≥≠]" },
+        { "name": "keyword.operator.arithmetic.past-forever", "match": "[+\\-−×*/^]" },
+        { "name": "keyword.operator.assignment.past-forever", "match": "=" },
+        { "name": "punctuation.separator.block.past-forever", "match": ":" }
+      ]
+    }
+  }
+}

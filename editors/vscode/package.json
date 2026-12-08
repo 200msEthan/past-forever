@@ -1,0 +1,36 @@
+{
+  "name": "past-forever",
+  "displayName": "Past Forever",
+  "description": "Syntax highlighting for Past Forever, the language where a loop can run forever and the program carries on afterward.",
+  "version": "0.1.0",
+  "publisher": "connabyss",
+  "license": "MIT",
+  "icon": "icon.png",
+  "homepage": "https://connabyss.github.io/past-forever/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/connabyss/past-forever.git",
+    "directory": "editors/vscode"
+  },
+  "bugs": { "url": "https://github.com/connabyss/past-forever/issues" },
+  "engines": { "vscode": "^1.75.0" },
+  "categories": ["Programming Languages"],
+  "keywords": ["past forever", "10-adic", "p-adic", "esolang", "infinite loops"],
+  "contributes": {
+    "languages": [
+      {
+        "id": "past-forever",
+        "aliases": ["Past Forever", "past-forever"],
+        "extensions": [".forever"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "past-forever",
+        "scopeName": "source.past-forever",
+        "path": "./syntaxes/past-forever.tmLanguage.json"
+      }
+    ]
+  }
+}

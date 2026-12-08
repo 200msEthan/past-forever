@@ -616,7 +616,7 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   is(typo.stderr, "I don't know the flag --wy. Try --why, --json, --set name=7 or --wav song.wav\n", 'cli: an unknown flag gets one plain line');
   const help = run(['--help']);
   is(help.status, 0, 'cli: --help exits 0');
-  has(help.stdout, 'use: node cli.js program.txt', 'cli: --help prints the usage');
+  has(help.stdout, 'use: node cli.js program.forever', 'cli: --help prints the usage');
 }
 
 // npm package: what `npx past-forever` installs must hold everything cli.js needs, and be publishable
@@ -632,6 +632,41 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   }
   is(pkg.files.includes('examples/'), true, 'package.json: files ships the examples');
   is(pkg.repository && pkg.repository.url, 'git+https://github.com/connabyss/past-forever.git', 'package.json: repository matches, which npm provenance checks');
+}
+
+// editors/vscode: the VS Code highlighting knows every word the language knows, and .forever files run
+{
+  const root = path.join(__dirname, '..');
+  const src = fs.readFileSync(path.join(root, 'forever.js'), 'utf8');
+  const gram = fs.readFileSync(path.join(root, 'editors', 'vscode', 'syntaxes', 'past-forever.tmLanguage.json'), 'utf8');
+  const g = JSON.parse(gram);
+  const words = JSON.parse(src.match(/const KEYWORDS = new Set\((\[[^\]]*\])\)/)[1].replace(/'/g, '"'));
+  const funcs = [...src.match(/const FUNCS = \{([\s\S]*?)\n\};/)[1].matchAll(/^  ([a-z]+):/gm)].map((m) => m[1]);
+  is(words.length > 20 && funcs.length >= 4, true, 'editors/vscode: found the keyword and function lists in forever.js');
+  // only rules reachable from the top-level patterns count: a rule left out of every include colors nothing
+  const all = [], seen = new Set();
+  (function reach(rules) { for (const r of rules) {
+    if (r.include) { const k = r.include.slice(1); if (!seen.has(k)) { seen.add(k); reach([g.repository[k]]); } continue; }
+    if (r.match) all.push(r.match);
+    if (r.patterns) reach(r.patterns);
+  } })(g.patterns);
+  const live = all.join('\n').replace(/\\[bsSwWd]/g, ' ');  // \bforever: drop the escape so the word stands alone
+  for (const w of [...words, ...funcs, 'input']) is(new RegExp('\\b' + w + '\\b').test(live), true, 'editors/vscode: the grammar highlights ' + w);
+  is(all.every((re) => { try { new RegExp(re, 'u'); return true; } catch (e) { return false; } }), true, 'editors/vscode: every grammar pattern is a valid regex');
+  const ext = JSON.parse(fs.readFileSync(path.join(root, 'editors', 'vscode', 'package.json'), 'utf8'));
+  is(ext.contributes.languages[0].extensions.join(','), '.forever', 'editors/vscode: the extension claims .forever files');
+  is(ext.contributes.grammars[0].scopeName, g.scopeName, 'editors/vscode: the extension points at the grammar it ships');
+  const lc = JSON.parse(fs.readFileSync(path.join(root, 'editors', 'vscode', 'language-configuration.json'), 'utf8'));
+  const rules = { increaseIndentPattern: lc.indentationRules.increaseIndentPattern, 'onEnterRules beforeText': lc.onEnterRules[0].beforeText };
+  for (const [name, re] of Object.entries(rules)) {  // checked one at a time: VS Code uses each on its own
+    const hits = (line) => new RegExp(re).test(line);
+    is(['forever:', 'if x is even:  # halve it', 'hunt c from 0 to 99:'].every(hits), true, 'editors/vscode: ' + name + ' indents after a line ending in :');
+    is(['show 1 # note:', 'show 1 -- note:', 'forever: x = x × x'].some(hits), false, 'editors/vscode: ' + name + " ignores a : inside a comment or mid-line");
+  }
+  const os = require('os'), cp = require('child_process');
+  const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pf-')), 'own_square.forever');
+  fs.copyFileSync(path.join(root, 'examples', 'own_square.txt'), tmp);
+  is(cp.spawnSync(process.execPath, [path.join(root, 'cli.js'), tmp], { encoding: 'utf8' }).stdout.split('\n')[0], '…918212890625', 'cli: a .forever file runs the same as a .txt one');
 }
 
 // #48: --json prints one JSON object that a program can read, for answers, errors and sing lines

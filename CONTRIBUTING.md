@@ -68,7 +68,7 @@ CI runs it too, but run it yourself when you change the page so you see the resu
 | | |
 |---|---|
 | `forever.js` | the whole language: reading a program, running it, and the rules that prove answers |
-| `cli.js` | `node cli.js program.txt --why` |
+| `cli.js` | `node cli.js program.forever --why` |
 | `page/page.src.html` | the playground's source. `page/build.py` puts it and `forever.js` into `docs/index.html` |
 | `docs/` | what GitHub Pages serves. Never edit `docs/index.html` by hand |
 | `examples/` | example programs |
