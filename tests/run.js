@@ -677,6 +677,21 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   const dc = JSON.parse(fs.readFileSync(path.join(root, '.devcontainer', 'devcontainer.json'), 'utf8'));
   is(dc.customizations.vscode.extensions.join(','), ext.publisher + '.' + ext.name, 'devcontainer: Codespaces installs the published extension');
   is(fs.existsSync(path.join(root, dc.customizations.codespaces.openFiles[0])), true, 'devcontainer: the file it opens exists');
+  // the playground GIF must open on its finished screen (code + answer), not an empty box: a still preview shows frame 1.
+  // GIF layout: 6-byte header, 7-byte screen block, optional color table, other extensions (the loop count),
+  // then frame 1's control block (0x21 0xf9) with its delay in hundredths of a second.
+  const gif = fs.readFileSync(path.join(root, 'media', 'playground.gif'));
+  let gce = 13 + (gif[10] & 0x80 ? 3 << ((gif[10] & 7) + 1) : 0);
+  while (gif[gce] === 0x21 && gif[gce + 1] !== 0xf9) { gce += 2; while (gif[gce]) gce += gif[gce] + 1; gce += 1; }
+  is(gif[gce] === 0x21 && gif[gce + 1] === 0xf9 && gif.readUInt16LE(gce + 4) * 10 >= 2000, true, 'media/playground.gif: frame 1 is the long hold on the finished screen');
+  // the README's first screen leads with the payoff: the loop and its answer come before any badge, picture or sign
+  const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+  const firstPicture = Math.min(...['[![', '<img', '<p align'].map((t) => readme.indexOf(t)).filter((i) => i >= 0));
+  is(readme.indexOf('forever: x = x × x') < firstPicture && readme.indexOf('…918212890625') < firstPicture, true, 'README: the loop and its answer come before any badge or picture');
+  // the weekly Findability check (.github/findability.py) looks for these on the README's first screen
+  const fa = JSON.parse(fs.readFileSync(path.join(root, '.github', 'findability.json'), 'utf8'));
+  is(fa.repo, 'connabyss/past-forever', 'findability: checks this repo');
+  is(fa.payoffs.length > 0 && fa.payoffs.every((x) => (x.text ? readme.includes(x.text) : fs.existsSync(path.join(root, x.image)))), true, 'findability: every payoff it looks for is in the README');
   is(ext.contributes.grammars[0].scopeName, g.scopeName, 'editors/vscode: the extension points at the grammar it ships');
   const lc = JSON.parse(fs.readFileSync(path.join(root, 'editors', 'vscode', 'language-configuration.json'), 'utf8'));
   const rules = { increaseIndentPattern: lc.indentationRules.increaseIndentPattern, 'onEnterRules beforeText': lc.onEnterRules[0].beforeText };

@@ -48,6 +48,8 @@ jobs:
         run: python3 tests/stale_claims_check.py
       - name: the welcome workflow thanks only fresh merges, never an old PR that just got a comment (no network)
         run: python3 tests/welcome_check.py
+      - name: the Findability check judges first-screen boxes right, and its payoffs lead the README (no browser)
+        run: python3 tests/findability_check.py
   second-opinion:
     runs-on: ubuntu-latest
     steps:

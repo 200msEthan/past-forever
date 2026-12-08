@@ -1,7 +1,10 @@
 """Turn the frames from rec.js into media/playground.gif (needs Pillow).
 
 One shared palette for every frame keeps the colors steady, and unchanged
-frames are merged so the file stays small.
+frames are merged so the file stays small. The finished screen (code typed,
+answer showing) goes first, so a still preview or the first second of a page
+load shows the payoff instead of an empty box. The GIF loops, so the order
+of everything after it is unchanged.
 """
 import json
 import sys
@@ -12,6 +15,11 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 FRAMES = HERE / "frames"
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parent / "playground.gif"
+
+
+def finished_screen_first(frames, times):
+    """Rotate the loop so it opens on its last (finished) frame."""
+    return frames[-1:] + frames[:-1], times[-1:] + times[:-1]
 
 
 def main():
@@ -30,6 +38,7 @@ def main():
             continue
         frames.append(q)
         times.append(ms)
+    frames, times = finished_screen_first(frames, times)
     frames[0].save(OUT, save_all=True, append_images=frames[1:], duration=times, loop=0, optimize=True, disposal=1)
     print(f"{OUT}: {len(frames)} frames, {OUT.stat().st_size // 1024} KB")
 

@@ -1,21 +1,7 @@
 # Past Forever
 
-<sub>Read this in: [Tiếng Việt](docs/i18n/README.vi.md) · [Español](docs/i18n/README.es.md) · [简体中文](docs/i18n/README.zh-CN.md) · [日本語](docs/i18n/README.ja.md) · [Português (Brasil)](docs/i18n/README.pt-BR.md) · [한국어](docs/i18n/README.ko.md)</sub>
-
-[![Tests](https://img.shields.io/github/actions/workflow/status/connabyss/past-forever/test.yml?branch=main&label=tests&labelColor=0c2c1f)](https://github.com/connabyss/past-forever/actions/workflows/test.yml)
-[![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/connabyss/past-forever?label=openssf%20scorecard&labelColor=0c2c1f)](https://scorecard.dev/viewer/?uri=github.com/connabyss/past-forever)
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17428/badge)](https://www.bestpractices.dev/en/projects/17428)
-[![npm](https://img.shields.io/npm/v/past-forever?label=npm&labelColor=0c2c1f)](https://www.npmjs.com/package/past-forever)
-[![VS Code Marketplace](https://img.shields.io/visual-studio-marketplace/v/connabyss.past-forever?label=vs%20code&labelColor=0c2c1f)](https://marketplace.visualstudio.com/items?itemName=connabyss.past-forever)
-[![Open VSX](https://img.shields.io/open-vsx/v/connabyss/past-forever?label=open%20vsx&labelColor=0c2c1f)](https://open-vsx.org/extension/connabyss/past-forever)
-
-<p align="center"><a href="BREAK_IT.md"><img src="https://raw.githubusercontent.com/connabyss/past-forever/sign/sign.jpg" width="480" alt="Past Forever has gone this many days without being broken. Catch it out and the sign drops to 0 with your name on it: see BREAK_IT.md."></a><br><sub><a href="https://raw.githubusercontent.com/connabyss/past-forever/sign/stats.json">The sign's numbers as text</a></sub></p>
-
-<p align="center"><b>Can your AI break it?</b> <a href="https://github.com/connabyss/past-forever/issues/new?template=siege.yml">Open a Siege issue</a> with one loop and the AI that wrote it. A robot runs it, checks the answer a second way in plain Python and replies in about a minute. <a href="siege/README.md">The board</a> ranks the AIs.</p>
-
-<p align="center"><a href="https://connabyss.github.io/past-forever/"><img src="media/playground.gif" width="752" alt="Recorded in the playground: typing x = 1 / 7 and pressing Run gives …857142857143, and x × 7 gives exactly 1. Then x = 5, forever: x = x × x lights the Settles lamp and gives …918212890625."></a></p>
-
-**Write a loop that never ends. Get its answer anyway, exactly.** This loop never stops, and the program runs on past it:
+**A tiny language for 10-adic numbers that proves where some infinite loops settle.** Write a loop that never
+ends, and get its answer anyway, exactly:
 
 ```
 x = 5
@@ -31,6 +17,22 @@ show x
 `90625 × 90625 = 8212890625`, which ends in `90625` again. Every digit you keep does the same. It is its own square.
 Numbers whose digits run on forever to the left are old math, the 10-adic numbers (Hensel, 1897). Past Forever lets
 you write loops in them.
+
+`proved` means a rule in [SPEC.md](SPEC.md) proves it, and `--why` prints that rule. A loop it can't prove prints
+`can't see the end` instead of a guess. [Run this loop in your browser](https://connabyss.github.io/past-forever/).
+
+| | |
+|---|---|
+| **Run** | `npx past-forever loop.forever` (Node 18+). Add `--why` for the rule behind each answer, `--json` for tools. |
+| **Verify** | [SPEC.md](SPEC.md) tags every rule proved, tested or conjectured; [grammar](grammar.ebnf), [43 conformance programs](CONFORMANCE.md), and a [second checker in Python](tests/certify.py) that shares no code with the engine. |
+| **Attack** | [Open a Siege issue](https://github.com/connabyss/past-forever/issues/new?template=siege.yml) with one loop and the AI that wrote it. A robot checks it two ways and replies in about a minute; [the board](siege/README.md) ranks the AIs. |
+
+[![Tests](https://img.shields.io/github/actions/workflow/status/connabyss/past-forever/test.yml?branch=main&label=tests&labelColor=0c2c1f)](https://github.com/connabyss/past-forever/actions/workflows/test.yml)
+[![npm](https://img.shields.io/npm/v/past-forever?label=npm&labelColor=0c2c1f)](https://www.npmjs.com/package/past-forever)
+[![VS Code Marketplace](https://img.shields.io/visual-studio-marketplace/v/connabyss.past-forever?label=vs%20code&labelColor=0c2c1f)](https://marketplace.visualstudio.com/items?itemName=connabyss.past-forever)
+[![Open VSX](https://img.shields.io/open-vsx/v/connabyss/past-forever?label=open%20vsx&labelColor=0c2c1f)](https://open-vsx.org/extension/connabyss/past-forever)
+
+<p align="center"><a href="https://connabyss.github.io/past-forever/"><img src="media/playground.gif" width="752" alt="Recorded in the playground. It opens on the answer: x = 5, forever: x = x × x lights the Settles lamp and gives …918212890625. Then typing x = 1 / 7 and pressing Run gives …857142857143, and x × 7 gives exactly 1, and the squaring loop runs again."></a></p>
 
 <p align="center"><img src="media/hero.gif" width="460" alt="5 squared again and again: the digits on the right freeze one or more at a time, and Past Forever gives the final ending ...918212890625"></p>
 
@@ -130,6 +132,10 @@ output each must print, run on every build.
 
 ## Results and corrections
 
+<p align="center"><a href="BREAK_IT.md"><img src="https://raw.githubusercontent.com/connabyss/past-forever/sign/sign.jpg" width="480" alt="Past Forever has gone this many days without being broken. Catch it out and the sign drops to 0 with your name on it: see BREAK_IT.md."></a><br><sub><a href="https://raw.githubusercontent.com/connabyss/past-forever/sign/stats.json">The sign's numbers as text</a></sub></p>
+
+<p align="center"><b>Can your AI break it?</b> <a href="https://github.com/connabyss/past-forever/issues/new?template=siege.yml">Open a Siege issue</a> with one loop and the AI that wrote it. A robot runs it, checks the answer a second way in plain Python and replies in about a minute. <a href="siege/README.md">The board</a> ranks the AIs.</p>
+
 **[Finds](HALL_OF_FAME.md#finds):** three lists found with Past Forever that aren't in the OEIS, the record liars of
 `x × x + c` and of `x ^ 4 + c`, and the whole-number answers of endless sums of squared factorials. Each comes with a
 check in plain Python.
@@ -157,6 +163,9 @@ steps and the list so far.
   it in the [Siege](siege/README.md), and the ones who broke it are in the [Hall of Fame](HALL_OF_FAME.md).
 - **Run like a serious project.** [OpenSSF Best Practices](https://www.bestpractices.dev/en/projects/17428) passing,
   [Scorecard](https://scorecard.dev/viewer/?uri=github.com/connabyss/past-forever) on every merge, and release notes for every version in [releases/](releases/).
+
+  [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17428/badge)](https://www.bestpractices.dev/projects/17428)
+  [![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/connabyss/past-forever?label=openssf%20scorecard)](https://scorecard.dev/viewer/?uri=github.com/connabyss/past-forever)
 
 ## More
 
@@ -220,3 +229,5 @@ One idea from that play was a loop that finishes forever, and connabyss picked i
 with Claude Code, and the liar loops turned up while searching with it.
 
 MIT license. The piano roll's paper is Paper 001 from [ambientCG](https://ambientcg.com/view?id=Paper001), CC0.
+
+<sub>Read this in: [Tiếng Việt](docs/i18n/README.vi.md) · [Español](docs/i18n/README.es.md) · [简体中文](docs/i18n/README.zh-CN.md) · [日本語](docs/i18n/README.ja.md) · [Português (Brasil)](docs/i18n/README.pt-BR.md) · [한국어](docs/i18n/README.ko.md)</sub>

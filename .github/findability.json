@@ -1,0 +1,8 @@
+{
+  "repo": "connabyss/past-forever",
+  "screen": [1280, 800],
+  "payoffs": [
+    {"text": "forever: x = x × x"},
+    {"text": "…918212890625"}
+  ]
+}
