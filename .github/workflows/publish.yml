@@ -1,0 +1,75 @@
+name: publish
+
+# Puts Past Forever on npm (npx past-forever) when a release is published. No token: npm trusts this workflow
+# directly (Trusted Publishing, set up once on npmjs.com for connabyss/past-forever, workflow publish.yml,
+# environment npm). release.yml starts it by name on the new tag, since a release made by a workflow's token
+# doesn't send the "published" event. It can also be started by hand with a tag, to put an existing release on npm.
+# npm only lets a package get a trusted publisher after it exists, so the very first publish is done by hand.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish, like v0.2.0"
+        required: true
+
+# Read-only by default; only the publish job gets the one extra right npm needs (id-token).
+permissions:
+  contents: read
+
+concurrency: publish
+
+jobs:
+  publish:
+    if: github.repository == 'connabyss/past-forever'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/past-forever
+    permissions:
+      id-token: write  # npm checks this run comes from connabyss/past-forever's publish.yml (and signs provenance)
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+          package-manager-cache: false  # never use a cache in a release build
+      - name: Check the tag matches the version in package.json
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "${TAG#v}" != "$version" ]; then
+            echo "::error::Tag $TAG doesn't match version $version in package.json"
+            exit 1
+          fi
+      - name: Already on npm? Then there's nothing to do
+        id: seen
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if npm view "past-forever@$version" version >/dev/null 2>&1; then
+            echo "past-forever@$version is already on npm."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Run the checks (no install needed; they use only Node)
+        if: steps.seen.outputs.skip != 'true'
+        run: node tests/run.js
+      - name: Smoke test the package (packs it, installs it, runs one example)
+        if: steps.seen.outputs.skip != 'true'
+        run: |
+          npm pack
+          mkdir /tmp/smoke && cd /tmp/smoke && npm init -y >/dev/null
+          npm install --ignore-scripts "$GITHUB_WORKSPACE"/past-forever-*.tgz
+          npx --no-install past-forever node_modules/past-forever/examples/own_square.txt | grep -q "proved"
+      - name: Publish (trusted publishing needs npm 11.5.1 or later)
+        if: steps.seen.outputs.skip != 'true'
+        run: |
+          node -e 'const [a,b,c]=process.argv[1].split(".").map(Number); if (a<11||(a==11&&(b<5||(b==5&&c<1)))) { console.error("::error::npm "+process.argv[1]+" is too old for trusted publishing"); process.exit(1) }' "$(npm --version)"
+          npm publish --provenance --access public --ignore-scripts

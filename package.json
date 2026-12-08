@@ -2,16 +2,42 @@
   "name": "past-forever",
   "version": "0.2.0",
   "description": "A small language where a loop can run forever, and the program carries on afterward.",
+  "keywords": [
+    "programming-language",
+    "10-adic",
+    "p-adic",
+    "esolang",
+    "infinite-loops",
+    "interpreter",
+    "math"
+  ],
+  "homepage": "https://connabyss.github.io/past-forever/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/connabyss/past-forever.git"
+  },
+  "bugs": {
+    "url": "https://github.com/connabyss/past-forever/issues"
+  },
   "main": "forever.js",
   "bin": {
     "past-forever": "cli.js"
+  },
+  "files": [
+    "forever.js",
+    "cli.js",
+    "examples/",
+    "GUIDE.md",
+    "HOW_IT_KNOWS.md"
+  ],
+  "engines": {
+    "node": ">=18"
   },
   "scripts": {
     "test": "node tests/run.js && node tests/sign.js",
     "build": "python3 page/build.py"
   },
   "license": "MIT",
-  "private": true,
   "devDependencies": {
     "fast-check": "4.11.0",
     "playwright": "1.65.2"

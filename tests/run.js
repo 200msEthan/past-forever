@@ -611,6 +611,21 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   has(help.stdout, 'use: node cli.js program.txt', 'cli: --help prints the usage');
 }
 
+// npm package: what `npx past-forever` installs must hold everything cli.js needs, and be publishable
+{
+  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+  is(pkg.private, undefined, 'package.json: not marked private, so npm can publish it');
+  is(pkg.bin && pkg.bin['past-forever'], 'cli.js', 'package.json: the past-forever command runs cli.js');
+  is(fs.readFileSync(path.join(__dirname, '..', 'cli.js'), 'utf8').split('\n')[0], '#!/usr/bin/env node', 'cli.js: starts with a node shebang, so npx can run it');
+  const local = fs.readFileSync(path.join(__dirname, '..', 'cli.js'), 'utf8').match(/require\('\.\/[^']+'\)/g) || [];
+  for (const r of local) {
+    const file = r.slice(11, -2);
+    is(pkg.files.some(f => f === file || (f.endsWith('/') && file.startsWith(f))), true, 'package.json: files ships ' + file + ', which cli.js needs');
+  }
+  is(pkg.files.includes('examples/'), true, 'package.json: files ships the examples');
+  is(pkg.repository && pkg.repository.url, 'git+https://github.com/connabyss/past-forever.git', 'package.json: repository matches, which npm provenance checks');
+}
+
 // #48: --json prints one JSON object that a program can read, for answers, errors and sing lines
 {
   const cp = require('child_process'), cli = path.join(__dirname, '..', 'cli.js');

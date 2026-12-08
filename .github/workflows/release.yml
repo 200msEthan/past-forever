@@ -3,7 +3,7 @@ name: release
 # Releasing is automatic, and merging is the only trigger: when a merge into main brings a package.json version
 # that has no tag yet AND a notes file releases/v<version>.md, this creates that GitHub release from the merge
 # commit, with that file as its notes. Every other merge does nothing. No notes file, no release, so a version
-# bump alone never publishes anything by surprise.
+# bump alone never publishes anything by surprise. A new release also goes to npm (publish.yml).
 on:
   push:
     branches: [main]
@@ -21,6 +21,7 @@ jobs:
       contents: write  # to create the tag and the release
     outputs:
       released: ${{ steps.release.outputs.released }}
+      version: ${{ steps.release.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -44,6 +45,7 @@ jobs:
           fi
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag" --notes-file "$notes"
           echo "released=true" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
   # A release made with this workflow's token doesn't send the "published" event, so start the demo refresh by
   # name: it re-records the playground GIF and opens a PR for connabyss to look at. Its own job, so "Re-run failed
@@ -59,3 +61,17 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run demos.yml --repo "$GITHUB_REPOSITORY" --ref main
+
+  # Same reason: start the npm publish by name on the new tag, so `npx past-forever` gets this version too.
+  npm:
+    needs: release
+    if: needs.release.outputs.released == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write  # to start the npm publish by name
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.release.outputs.version }}
+        run: gh workflow run publish.yml --repo "$GITHUB_REPOSITORY" --ref main -f tag="$TAG"
