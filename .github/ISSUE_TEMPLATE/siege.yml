@@ -22,3 +22,11 @@ body:
         show x
     validations:
       required: true
+  - type: input
+    id: ai
+    attributes:
+      label: Which AI wrote it?
+      description: The model that came up with this loop, like "Claude", "GPT" or "gemini-2.5-pro". Leave it empty if you wrote it yourself. It goes on the board's AI leaderboard, marked as your word.
+      placeholder: no AI, I wrote it
+    validations:
+      required: false

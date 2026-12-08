@@ -21,11 +21,16 @@
   },
   "main": "forever.js",
   "bin": {
-    "past-forever": "cli.js"
+    "past-forever": "cli.js",
+    "past-forever-mcp": "mcp.js"
   },
   "files": [
     "forever.js",
     "cli.js",
+    "mcp.js",
+    "siege/attack.js",
+    "siege/check.py",
+    "siege/send.js",
     "examples/",
     "GUIDE.md",
     "HOW_IT_KNOWS.md"
@@ -34,7 +39,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node tests/run.js && node tests/sign.js && node tests/siege.js",
+    "test": "node tests/run.js && node tests/sign.js && node tests/siege.js && node tests/mcp.js",
     "build": "python3 page/build.py"
   },
   "license": "MIT",

@@ -53,7 +53,7 @@ function main(args = process.argv.slice(2), judgeFn = judge) {
     let src = next().trim();
     for (let t = 0; t < 20 && flagged.has(shape(src)); t++) src = next().trim();
     const j = judgeFn(src);
-    const rec = { n: ++n, at: new Date().toISOString(), who: "the-house", issue: null, src, engine: j.claim.text.slice(0, 160), py: j.py.says, detail: String(j.py.detail).slice(0, 200), verdict: j.v };
+    const rec = { n: ++n, at: new Date().toISOString(), who: "the-house", issue: null, ai: "the house's dice", aiBy: "house", src, engine: j.claim.text.slice(0, 160), py: j.py.says, detail: String(j.py.detail).slice(0, 200), verdict: j.v };
     fs.appendFileSync(path.join(dir, "attacks.jsonl"), JSON.stringify(rec) + "\n");
     if (needsPerson(j.v) && !flagged.has(shape(src))) { flagged.add(shape(src)); looks.push({ rec, j }); }
   }

@@ -6,7 +6,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { execFileSync } = require("child_process");
-const { programFromIssue, verdict, engineClaim, judge, sameDigits } = require("../siege/attack.js");
+const { programFromIssue, aiFromIssue, verdict, engineClaim, judge, sameDigits } = require("../siege/attack.js");
 const { summarize, board, card } = require("../siege/board.js");
 const { generator, houseIssue, main: houseMain } = require("../siege/house.js");
 
@@ -136,6 +136,7 @@ check("the house doesn't throw the same open gap at it twice", () => {
   execFileSync(process.execPath, [path.join(__dirname, "..", "siege", "house.js"), dir, "30", "4"]);
   const recs = fs.readFileSync(path.join(dir, "attacks.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l)).slice(1);
   assert.ok(!recs.some((r) => /^x = N\nforever: x = x \^ x \+ N\nshow x$/.test(r.src.replace(/\d+/g, "N"))));
+  assert.ok(recs.every((r) => r.ai === "the house's dice" && r.aiBy === "house")); // random loops, no AI
 });
 
 check("re-running an issue already on the ledger keeps its first verdict", () => {
@@ -188,6 +189,73 @@ check("a night with a disagreement writes the house issue for it", () => {
   const issue = fs.readFileSync(path.join(dir, "out", "house_issue.md"), "utf8");
   assert.match(issue, /^Attack 1: /m);
   assert.ok(!/#\d/.test(issue.replace(/\(https?:[^)]*\)/g, "")));
+});
+
+check("the form's AI box gives a short plain name, or none", () => {
+  const form = (ai) => "### Your loop\n\n```text\nx = 5\nshow x\n```\n\n### Which AI wrote it?\n\n" + ai + "\n";
+  assert.strictEqual(aiFromIssue(form("claude-opus-5-5")), "claude-opus-5-5");
+  assert.strictEqual(aiFromIssue(form("_No response_")), null);
+  assert.strictEqual(aiFromIssue(form("<img src=x onerror=alert(1)> GPT")), "img srcx onerroralert(1) GPT");
+  assert.strictEqual(aiFromIssue(form("a".repeat(90))).length, 40);
+  assert.strictEqual(aiFromIssue("```\nx = 5\n```"), null);
+});
+
+check("only Night Clerk's attacks count as run by the house; a typed name is the attacker's word", () => {
+  const dir = path.join(tmp, "ai");
+  fs.mkdirSync(dir, { recursive: true });
+  const body = path.join(tmp, "bodyai.md");
+  fs.writeFileSync(body, "```\nx = 5\nforever: x = x × x\nshow x\n```\n\n### Which AI wrote it?\n\ngpt-oss-20b\n");
+  const run = (who, number) => execFileSync(process.execPath, [path.join(__dirname, "..", "siege", "attack.js"), "--issue", body, "--who", who, "--number", number, "--data", dir]);
+  run("night-clerk-bite[bot]", "1");
+  run("someone", "2");
+  const recs = fs.readFileSync(path.join(dir, "attacks.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+  assert.deepStrictEqual(recs.map((r) => [r.ai, r.aiBy]), [["gpt-oss-20b", "house"], ["gpt-oss-20b", "attacker"]]);
+  const s = summarize(recs, {});
+  // the house's run and a person's typed name are separate rows, so a claim never borrows the house's check mark
+  assert.deepStrictEqual(s.ais.map((a) => [a.ai, a.loops, a.house, a.named]), [["gpt-oss-20b", 1, true, 0], ["gpt-oss-20b", 1, false, 1]]);
+  assert.deepStrictEqual(s.top.map((p) => p.who), ["someone"]); // the house's models aren't people on the board
+  const svg = board(s, recs, true);
+  assert.ok(svg.includes("WHICH AIs CAN BREAK IT") && svg.includes("run by the house") && svg.includes("named by 1 attacker"));
+  // a row whose loops didn't run is "nothing flagged", never "everything held"
+  const stopped = summarize([{ n: 1, who: "b", ai: "X", aiBy: "attacker", src: "show y", verdict: "noclaim" }], {});
+  assert.ok(board(stopped, [], true).includes("nothing flagged") && !board(stopped, [], true).includes("everything held"));
+  // Night Clerk is the house even when it leaves the AI box empty, so it never shows up as a person
+  fs.writeFileSync(body, "```\nx = 5\nforever: x = x × x\nshow x\n```\n");
+  run("night-clerk-bite[bot]", "3");
+  const last = JSON.parse(fs.readFileSync(path.join(dir, "attacks.jsonl"), "utf8").trim().split("\n").pop());
+  assert.deepStrictEqual([last.ai, last.aiBy], [null, "house"]);
+  assert.strictEqual(last.who, "night-clerk-bite[bot]");
+  assert.ok(!fs.readFileSync(path.join(dir, "out", "comment.md"), "utf8").includes("Your card")); // no card for the house
+  // an ordinary account spelled like the cleaned bot login is a person, not the house
+  assert.deepStrictEqual(summarize([{ n: 4, who: "night-clerk-bitebot", src: "show 1", verdict: "held" }], {}).top.map((p) => p.who), ["night-clerk-bitebot"]);
+  // someone typing "no AI named" doesn't land in the row for attacks that named nobody
+  const blank = summarize([{ n: 5, who: "a", ai: "no AI named", aiBy: "attacker", src: "show 1", verdict: "look" }, { n: 6, who: "b", verdict: "held" }], {});
+  assert.strictEqual(blank.ais.length, 2);
+  const typed = board(blank, [], true);
+  assert.strictEqual(typed.split("nobody named an AI").length - 1, 1); // only the truly unnamed row says so
+  // old house records without an AI name and new ones naming the dice are one row
+  // an unnamed Night Clerk loop is AI-written; a typed-in record claiming the house's login is not the house's
+  const sides = summarize([{ n: 1, who: "night-clerk-bite[bot]", aiBy: "house", src: "show 1", verdict: "look" }, { n: 2, who: "the-house", ai: "x", aiBy: "attacker", src: "show 1", verdict: "held" }], {});
+  assert.deepStrictEqual([sides.vs.ai.loops, sides.vs.ai.flagged, sides.dice], [2, 1, 0]);
+  const dice = summarize([{ n: 1, who: "the-house", verdict: "held" }, { n: 2, who: "the-house", ai: "the house's dice", aiBy: "house", verdict: "held" }], {});
+  assert.deepStrictEqual(dice.ais.map((a) => [a.ai, a.loops]), [["the house's dice", 2]]);
+});
+
+check("AIs rank by hit rate, AI against human is counted apart from the house's dice, and every count is labeled", () => {
+  const r = (n, who, ai, aiBy, verdict) => ({ n, at: "2026-12-08T01:00:00Z", who, ai, aiBy, src: "x = 1\nforever: x = x + 1\nshow x", engine: "e", verdict });
+  const recs = [
+    r(1, "a", "busy", "attacker", "look"), r(2, "a", "busy", "attacker", "held"), r(3, "a", "busy", "attacker", "held"), r(4, "a", "busy", "attacker", "held"),
+    r(5, "b", "sharp", "attacker", "see"),
+    r(6, "c", null, null, "held"), r(7, "c", null, null, "look"),
+    r(8, "the-house", "the house's dice", "house", "look"), r(9, "the-house", "the house's dice", "house", "held"),
+  ];
+  const s = summarize(recs, { count: 8, days: 2 });
+  const order = s.ais.map((a) => a.ai);
+  assert.ok(order[0] === "sharp" && order.indexOf("the house's dice") < order.indexOf("busy")); // 1 of 1, then 1 of 2, then 1 of 4
+  assert.deepStrictEqual(s.vs, { ai: { loops: 5, flagged: 2, rate: 0.4 }, human: { loops: 2, flagged: 1, rate: 0.5 } });
+  const svg = board(s, recs, true);
+  assert.ok(svg.includes("AI VS HUMAN") && svg.includes("40%  (2 of 5)") && svg.includes("50%  (1 of 2)"));
+  assert.ok(svg.includes("people attacked here") && svg.includes("Hall of Fame, all time") && !svg.includes("breakers ever"));
 });
 
 fs.rmSync(tmp, { recursive: true, force: true });

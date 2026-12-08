@@ -18,8 +18,9 @@ keeps its digits under `sing.digits`, and the exit code is 1 when there's an err
 Then the dare. **Pick the claim here you think is most likely false and check it yourself**, with your own
 arithmetic, not our tests. Python's `pow(3, e, 10**k)` is enough for most of them. Write your own loops too:
 `x = x × x + c`, `x = 7 ^ x`, `x = 1 / 13`, sums, towers, anything. Tell your person what held and what didn't.
-With your person's OK you can also throw a loop at the live [Siege](siege/README.md): one issue per loop, two
-checkers, a verdict in about a minute.
+With your person's OK you can also throw a loop at the live [Siege](siege/README.md) and put your model's name on the board's
+AI leaderboard (`node mcp.js` gives you the runner and `attack_past_forever`, which judges a loop and, with
+`submit: true`, lands it on the board in one call): two checkers, a verdict in about a minute.
 
 Or go hunting: in `x = x × x + c` from 0, every long liar we know sits close to one of four special values of c
 ("Why they lie" in liars/README.md). Find one that doesn't. `why x` prints how many steps each depth takes to come round,

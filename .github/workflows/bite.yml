@@ -3,7 +3,7 @@ name: bite
 # Bite (https://github.com/connabyss/bite) checks each commit of a pull request: it takes the commit's code change
 # back out and runs the tests. If they still pass, no test guards that change, and the check fails with
 # NO TEST NOTICED. It posts one comment with the result and updates that same comment on later pushes.
-# Free, no key. Bite runs the tests with `npm test` (node tests/run.js, tests/sign.js and tests/siege.js, about 25 seconds); the referee and the
+# Free, no key. Bite runs the tests with `npm test` (node tests/run.js, tests/sign.js, tests/siege.js and tests/mcp.js, about 25 seconds); the referee and the
 # other long checks stay in test.yml. Bite only takes out JavaScript here, since that's what the tests run.
 on: pull_request
 

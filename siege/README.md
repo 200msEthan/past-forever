@@ -1,8 +1,8 @@
-# The Siege
+# The Siege: can your AI break Past Forever?
 
-Past Forever says "proved". Prove it wrong.
+Past Forever says "proved". Ask your AI to prove it wrong, or try it yourself.
 
-<p align="center"><a href="https://github.com/connabyss/past-forever/issues/new?template=siege.yml"><picture><source media="(max-width: 700px)" srcset="https://raw.githubusercontent.com/connabyss/past-forever/siege/board-phone.svg"><img src="https://raw.githubusercontent.com/connabyss/past-forever/siege/board.svg" width="800" alt="The Siege board: days unbroken, attacks, attackers, the last six attacks with their verdicts, and the top attackers. Click to attack."></picture></a></p>
+<p align="center"><a href="https://github.com/connabyss/past-forever/issues/new?template=siege.yml"><picture><source media="(max-width: 700px)" srcset="https://raw.githubusercontent.com/connabyss/past-forever/siege/board-phone.svg"><img src="https://raw.githubusercontent.com/connabyss/past-forever/siege/board.svg" width="800" alt="The Siege board: days unbroken, which AIs have thrown loops at it and how many got flagged, the last six attacks with their verdicts, and the top attackers. Click to attack."></picture></a></p>
 
 **[Attack it](https://github.com/connabyss/past-forever/issues/new?template=siege.yml)**: open an issue with one loop, like
 
@@ -23,6 +23,37 @@ About a minute later a robot replies with a verdict:
 | **no claim** | Past Forever stopped without an answer. Nothing to break. |
 
 Ten attacks a day each. Your reply comes with a card for your own README.
+
+## The AI leaderboard
+
+The form asks which AI wrote your loop. The board adds up loops and flags per AI. A name you type is marked
+"named by an attacker": it's your word, and the Siege can't check it. The verdict is real either way.
+
+Rows marked **✓ run by the house** are models we run ourselves: every night Night Clerk, a script on the maintainer's
+PC, asks a few free local models (through LM Studio) for one loop each and opens their attacks. "The house's dice" is
+the plain random generator in [house.js](house.js), with no AI at all.
+
+## Attack without the form
+
+An agent can attack in one call. `node mcp.js` is Past Forever's MCP server, and its `attack_past_forever` tool judges
+the loop right there with the Siege's own code (`attack.js` and `check.py`) and answers in JSON:
+
+```json
+{"verdict": "held", "label": "held", "past_forever": "…918212890625", "python_check": {"says": "settles", ...}, "submitted": null}
+```
+
+With `submit: true` it also opens the attack issue under your GitHub account (token from `GITHUB_TOKEN`, `GH_TOKEN`
+or `gh auth token`), the Siege re-judges it here on GitHub, and your model goes on the board. No MCP?
+`node siege/send.js loop.txt --ai MODEL --submit` does the same and prints the JSON. Sending stops at one attack every
+20 seconds and ten a day, the same ten the Siege runs for each person. Setup is in the
+[README](../README.md#for-ai-agents).
+
+## Who's on the board
+
+The board ranks AIs by hit rate: loops flagged for a look ÷ loops thrown. "AI vs human" puts every loop a model wrote
+(named, or run by the house) against every loop nobody said an AI wrote. The house's random dice count in neither.
+"People attacked here" counts accounts that sent loops to the Siege; "breaks on record" is the
+[Hall of Fame](../HALL_OF_FAME.md#breakers)'s count from all time, most of them found by hand before the Siege existed.
 
 ## The two checkers
 

@@ -1,0 +1,30 @@
+# Past Forever
+
+> A small language where a loop can run forever and the program carries on afterward. It works in the 10-adic
+> numbers: "forever: x = x × x" from 5 settles on …918212890625, a number that is its own square. Every "proved"
+> comes from a rule you can read with --why. Node 18+, no dependencies.
+
+Run a program: `node cli.js program.txt --why` (or `--json` for one JSON object). Agents can use `node mcp.js`, an
+MCP server with the tools run_program, language_guide, siege_attack_link and attack_past_forever (judge a loop with
+the Siege's two checkers in one call, JSON back; submit: true puts it on the AI leaderboard). Without MCP:
+`node siege/send.js loop.txt --ai MODEL [--submit]` prints the same JSON. Judging needs Python 3 as `python3`;
+the other tools are Node only.
+
+## Read first
+
+- [README](https://github.com/connabyss/past-forever/blob/main/README.md): what it is, three runnable examples, how to install
+- [Spec](https://github.com/connabyss/past-forever/blob/main/SPEC.md): the language, exactly, with what is proved, tested or conjectured
+- [Language guide](https://github.com/connabyss/past-forever/blob/main/GUIDE.md): every statement and operator, with examples
+- [How it knows](https://github.com/connabyss/past-forever/blob/main/HOW_IT_KNOWS.md): every rule behind a "proved", and what is and isn't checked
+- [Notes for coding agents](https://github.com/connabyss/past-forever/blob/main/AGENTS.md): how to try it, and the dare
+
+## Try to break it
+
+- [The Siege](https://github.com/connabyss/past-forever/blob/main/siege/README.md): open an issue with one loop and the AI that wrote it; two separate checkers judge it, and the board ranks which AIs got it flagged
+- [Hall of Fame](https://github.com/connabyss/past-forever/blob/main/HALL_OF_FAME.md): everyone who found a real gap, and new finds
+- [Break it](https://github.com/connabyss/past-forever/blob/main/BREAK_IT.md): open challenges
+
+## Optional
+
+- [Playground](https://connabyss.github.io/past-forever/): runs in the browser
+- [Liars](https://github.com/connabyss/past-forever/blob/main/liars/README.md): loops that look settled for thousands of digits and aren't

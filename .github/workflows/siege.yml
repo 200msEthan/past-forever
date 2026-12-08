@@ -4,6 +4,8 @@ name: siege
 # publish job posts the verdict, labels the issue and closes it unless a person needs to look. Every night "the house"
 # throws a dozen random loops at it the same way. Attacks, board and cards live alone on the `siege` branch (one commit,
 # replaced each time), so main's history stays clean. No AI and no API key anywhere: the verdict is two programs agreeing.
+# Night Clerk (night-clerk-bite[bot], on the maintainer's PC) is the one bot let in: it opens attacks written by free
+# local models, so the board's AI leaderboard can mark those model names as known, not just claimed.
 on:
   issues:
     types: [opened]
@@ -25,7 +27,7 @@ jobs:
       github.repository == 'connabyss/past-forever'
       && (github.event_name != 'issues'
           || ((contains(github.event.issue.labels.*.name, 'siege') || startsWith(github.event.issue.title, 'Siege:'))
-              && github.event.issue.user.type != 'Bot'))
+              && (github.event.issue.user.type != 'Bot' || github.event.issue.user.login == 'night-clerk-bite[bot]')))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
