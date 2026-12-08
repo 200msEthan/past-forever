@@ -8,7 +8,7 @@ const path = require("path");
 const { execFileSync } = require("child_process");
 const { programFromIssue, verdict, engineClaim, judge, sameDigits } = require("../siege/attack.js");
 const { summarize, board, card } = require("../siege/board.js");
-const { generator } = require("../siege/house.js");
+const { generator, houseIssue, main: houseMain } = require("../siege/house.js");
 
 let n = 0;
 const check = (name, fn) => { fn(); n++; console.log("ok  " + name); };
@@ -157,6 +157,37 @@ check("ten attacks a day each, then a polite no", () => {
   execFileSync(process.execPath, [path.join(__dirname, "..", "siege", "attack.js"), "--issue", path.join(tmp, "body.md"), "--who", "eager", "--data", dir]);
   assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dir, "out", "result.json"), "utf8")).verdict, "limit");
   assert.strictEqual(fs.readFileSync(path.join(dir, "attacks.jsonl"), "utf8").trim().split("\n").length, 10);
+});
+
+check("no reply, house issue or card writes a bare #number (GitHub links it to some old issue)", () => {
+  const bare = (t) => t.replace(/\(https?:[^)]*\)/g, "").match(/(^|[^\w&/])#\d+/m);
+  const dir = path.join(tmp, "links");
+  fs.mkdirSync(dir, { recursive: true });
+  const see = { kind: "cantsee", text: "can't see the end" };
+  const j = { why: verdict(see, { says: "never", proof: true, detail: "ring" }).why, py: { says: "never", detail: "ring" } };
+  const house = houseIssue([{ rec: { n: 8, src: "x = 2", engine: see.text }, j }], 1);
+  assert.ok(/Attack \d+/.test(house) && !bare(house), house);
+  fs.writeFileSync(path.join(tmp, "body9.md"), "```\nx = 5\nforever: x = x × x\nshow x\n```");
+  const run = () => {
+    execFileSync(process.execPath, [path.join(__dirname, "..", "siege", "attack.js"), "--issue", path.join(tmp, "body9.md"), "--who", "b", "--number", "9", "--data", dir]);
+    return fs.readFileSync(path.join(dir, "out", "comment.md"), "utf8");
+  };
+  const first = run(), again = run();
+  assert.ok(!bare(first), first);
+  assert.ok(!bare(again), again);
+});
+
+check("a night with a disagreement writes the house issue for it", () => {
+  const dir = path.join(tmp, "housemain");
+  fs.mkdirSync(dir, { recursive: true });
+  const see = { kind: "cantsee", text: "can't see the end" };
+  const py = { says: "never", proof: true, detail: "ring" };
+  const log = console.log;
+  console.log = () => {};
+  try { houseMain([dir, "3", "5"], () => ({ claim: see, py, ...verdict(see, py) })); } finally { console.log = log; }
+  const issue = fs.readFileSync(path.join(dir, "out", "house_issue.md"), "utf8");
+  assert.match(issue, /^Attack 1: /m);
+  assert.ok(!/#\d/.test(issue.replace(/\(https?:[^)]*\)/g, "")));
 });
 
 fs.rmSync(tmp, { recursive: true, force: true });

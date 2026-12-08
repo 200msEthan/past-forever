@@ -127,7 +127,7 @@ function comment(rec, j, who) {
   }
   lines.push(
     "",
-    `Attack #${rec.n}. [The board](https://github.com/${REPO}/blob/main/siege/README.md) · [try another](https://github.com/${REPO}/issues/new?template=siege.yml)`,
+    `Attack ${rec.n}. [The board](https://github.com/${REPO}/blob/main/siege/README.md) · [try another](https://github.com/${REPO}/issues/new?template=siege.yml)`,
     "",
     "Your card, for your own README:",
     "",
@@ -158,7 +158,7 @@ function main() {
   // a re-run for an issue already on the ledger keeps its first verdict: no second record, no quota spent
   const seen = a.number ? attacks.find((r) => r.issue === Number(a.number)) : null;
   if (seen) {
-    fs.writeFileSync(path.join(out, "comment.md"), `This issue was already judged as attack #${seen.n}: **${LABEL[seen.verdict] || seen.verdict}**. The board keeps that first verdict.\n\n<sub>Automatic.</sub>`);
+    fs.writeFileSync(path.join(out, "comment.md"), `This issue was already judged as attack ${seen.n}: **${LABEL[seen.verdict] || seen.verdict}**. The board keeps that first verdict.\n\n<sub>Automatic.</sub>`);
     fs.writeFileSync(path.join(out, "result.json"), JSON.stringify({ verdict: seen.verdict, label: LABEL[seen.verdict], n: seen.n }));
     return;
   }
