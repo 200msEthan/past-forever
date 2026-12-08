@@ -75,6 +75,18 @@ is(ex('sevenths.txt'), [
   '…285714285715  (this is 5/7)',
   '…142857142858  (this is 6/7)',
 ].join('\n'), 'sevenths 1/7 through 6/7, side by side');
+is(ex('elevenths.txt'), [
+  '…909090909091  (this is 1/11)',
+  '…818181818182  (this is 2/11)',
+  '…727272727273  (this is 3/11)',
+  '…636363636364  (this is 4/11)',
+  '…545454545455  (this is 5/11)',
+  '…454545454546  (this is 6/11)',
+  '…363636363637  (this is 7/11)',
+  '…272727272728  (this is 8/11)',
+  '…181818181819  (this is 9/11)',
+  '…090909090910  (this is 10/11)',
+].join('\n'), 'elevenths 1/11 through 10/11, side by side');
 is(out('x = 7\nforever: x = x mod 5\nshow x'), '2', 'settles by standing still');
 is(out('x = 5\nforever: x = x × x\ny = x × 2\nshow y = x + x\nshow x × x × x = x\nshow x = 5\nshow (1 − x) × (1 − x) = 1 − x\nshow x × (1 − x)'), 'yes  (proved)\nyes  (proved)\nno  (proved)\nyes  (proved)\n0', 'algebra with the endless number');
 is(out('x = 5  y = 0\nforever: x = x × x   y = x + 1\nshow y × y = 3 × y − 2'), 'yes  (proved)', 'a name remade from a settling one');
