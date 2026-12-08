@@ -20,6 +20,8 @@ jobs:
         with: { node-version: 20 }
       - run: node tests/run.js
       - run: node tests/sign.js
+      - name: the conformance programs (CONFORMANCE.md, every program prints exactly what the page says)
+        run: node tests/conformance.js
       - run: node tests/siege.js
       - run: python3 page/build.py && git diff --exit-code docs/index.html docs/sing.html
   referee:

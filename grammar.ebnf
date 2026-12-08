@@ -1,0 +1,113 @@
+(* The grammar of Past Forever, in ISO/IEC 14977 EBNF.
+
+   Read from the reference reader in forever.js (lexLine() and parse()). Where this file and that code disagree, the
+   code is right and this file has a bug; tests/conformance.js checks the keyword and function lists against the
+   engine on every build. The meaning of each form is in SPEC.md; programs that pin it down are in CONFORMANCE.md.
+
+   A program is read line by line. Each line is cut into tokens on its own (a token never runs over a line break),
+   and the lines are then grouped into blocks by how far they are pushed in. EBNF has no words for "pushed in", so
+   the block rules use three made-up tokens, as Python's grammar does:
+     NEWLINE  the end of a line that has tokens,
+     INDENT   the next line with tokens is pushed in further than this one,
+     DEDENT   a line with tokens is pushed in less again (back to the block it belongs to). *)
+
+
+(* ---------- lines and tokens ---------- *)
+
+(* A tab counts as 4 spaces. A line with no tokens (blank, or only a comment) is skipped. Between tokens, spaces,
+   tabs and ";" are all blanks. *)
+
+blank        = " " | tab | ";" ;
+comment      = ( "#" | "--" ) , { any character } ;     (* runs to the end of the line *)
+any character = ? any character except a line break ? ;
+tab          = ? the tab character ? ;
+
+number       = digit , { digit | "_" } ;                (* underscores are dropped: 1_000 is 1000 *)
+digit        = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
+
+word         = letter , { letter | digit } ;
+letter       = ? an ASCII letter, A to Z or a to z ? | "_" ;
+name         = word - keyword ;
+
+keyword      = "forever" | "repeat" | "if" | "else" | "show" | "why" | "count"
+             | "yes" | "no" | "and" | "or" | "not" | "mod" | "ends" | "in" | "is"
+             | "palindrome" | "even" | "odd" | "digits" | "of" | "hunt" | "from" | "to" | "sing" ;
+             (* "input" and "a" are not keywords: they are names that mean something in one place each *)
+
+times        = "×" | "*" ;
+minus        = "−" | "-" ;                              (* "--" is a comment, never two minuses *)
+equals       = "=" | "==" ;
+not equals   = "≠" | "!=" ;
+at most      = "≤" | "<=" ;
+at least     = "≥" | ">=" ;
+mark         = "+" | "/" | "<" | ">" | "(" | ")" | ":" | "," | "^" ;
+               (* "," is a token but no rule uses it yet. A "." before a digit and a "%" are errors with their
+                  own messages; any other character is an error too *)
+
+
+(* ---------- blocks ---------- *)
+
+program      = block ;                                  (* the first line with tokens sets the block's indent *)
+
+block        = line , { line } ;
+line         = { simple } , ( simple , NEWLINE | compound ) ;
+               (* statements on one line need nothing between them: x = 1 y = 2 is two statements. A compound
+                  statement always ends its line: its body takes the rest of the line, or the lines below *)
+
+body         = { simple } , ( simple , NEWLINE | compound )   (* the rest of the line *)
+             | NEWLINE , INDENT , block , DEDENT ;      (* or the lines pushed in below *)
+
+
+(* ---------- statements ---------- *)
+
+simple       = show | sing | why | count | input | set ;
+compound     = forever loop | hunt | repeat | if | else part ;
+
+forever loop = "forever" , ":" , body ;
+hunt         = "hunt" , name , "from" , sum , "to" , sum , [ "ends" , "in" , number ] , ":" , body ;
+repeat       = "repeat" , expression , ":" , body ;
+if           = "if" , expression , ":" , ( body | closed , "else" , ":" , body ) ;
+               (* the second form is an if and its else on one line: if x > 5: show 1 else: show 2 *)
+closed       = { simple } , ( simple | closed loop ) ;
+               (* the statements before an else on the same line. Nothing in them is an if still waiting for
+                  its else, because an else always goes with the nearest if before it that has none yet:
+                  in if no: if yes: show 1 else: show 2 the else belongs to if yes, so it prints nothing *)
+closed loop  = ( "forever" , ":"
+               | "hunt" , name , "from" , sum , "to" , sum , [ "ends" , "in" , number ] , ":"
+               | "repeat" , expression , ":" ) , closed
+               | "if" , expression , ":" , closed , "else" , ":" , closed ;
+               (* if yes: repeat 1: show 1 else: show 2 ; if a: if b: show 1 else: show 2 else: show 3 *)
+else part    = "else" , ":" , body ;
+               (* an else at the start of a line belongs to the if just before it in the same block, which
+                  must not have an else yet *)
+show         = "show" , [ number , "digits" , "of" ] , expression ;
+sing         = "sing" , [ number , "digits" , "of" ] , expression ;
+why          = "why" , name ;
+count        = "count" , name , equals , expression ;
+input        = "input" , name , [ equals , expression ] ;
+               (* "input" is the name input followed by a name; only in the top block, never inside a body *)
+set          = name , equals , expression ;
+
+
+(* ---------- expressions, loosest first ---------- *)
+
+expression   = and part , { "or" , and part } ;
+and part     = not part , { "and" , not part } ;
+not part     = "not" , not part | test ;
+test         = sum , { test tail } ;
+test tail    = ( equals | not equals | "<" | ">" | at most | at least ) , sum
+             | "ends" , "in" , number                   (* the digits as written: "ends in 07" checks two *)
+             | "is" , [ "a" ] , ( "palindrome" | "even" | "odd" ) ;
+sum          = product , { ( "+" | minus ) , product } ;
+product      = signed , { ( times | "/" | "mod" ) , signed } ;
+signed       = minus , signed | power ;                 (* so -2 ^ 2 is -(2 ^ 2) *)
+power        = primary , [ "^" , [ minus ] , power ] ;  (* right to left: 2 ^ 3 ^ 2 is 2 ^ 9 *)
+primary      = number
+             | "yes" | "no"
+             | "forever"                                (* the count forever; "forever" then ":" starts a loop *)
+             | "(" , expression , ")"
+             | function name , "(" , expression , ")"
+             | name ;
+
+function name = "backwards" | "digitsum" | "length" | "palindrome" ;
+                (* palindrome is also a keyword, for "x is a palindrome"; followed by "(" it is the function *)

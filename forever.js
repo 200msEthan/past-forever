@@ -355,7 +355,11 @@ function countArith(op, a, b) {
   if (op === '+') return count(O.add(x, y));
   if (op === '*') return count(O.mul(x, y));
   if (op === '-') {
-    if (O.isFin(x) && O.isFin(y) && O.finVal(x) >= O.finVal(y)) return count(O.fin(O.finVal(x) - O.finVal(y)));
+    // n + forever is forever for every whole number n, so "forever − forever" has no one answer: say that, not the
+    // "no step just before forever" line, which is about taking a whole number off forever
+    if (!O.isFin(y)) throw new LangError('a count past forever cannot be taken away: any whole number plus ' + O.show(y) + ' is ' + O.show(y) + ', so there is no one answer');
+    if (O.cmp(x, y) < 0) throw new LangError('a count cannot go below 0: ' + O.show(x) + ' − ' + O.show(y));
+    if (O.isFin(x) && O.isFin(y)) return count(O.fin(O.finVal(x) - O.finVal(y)));
     if (O.cmp(x, y) >= 0 && O.isFin(y)) {
       const last = x[x.length - 1];
       if (last[0] === 0 && last[1] >= O.finVal(y)) return count(O.add(x.slice(0, -1), O.fin(last[1] - O.finVal(y))));
@@ -636,6 +640,8 @@ function parse(src) {
       if (tk.t === 'num') { p++; return { t: 'num', v: BigInt(tk.v) }; }
       if (tk.t === 'yes' || tk.t === 'no') { p++; return { t: 'bool', v: tk.t === 'yes' }; }
       if (tk.t === 'forever') { p++; return { t: 'omega' }; }
+      // palindrome(n) as a function, like backwards(n): the word is also a keyword (x is a palindrome), so it is read here
+      if (tk.t === 'palindrome' && toks[p + 1] && toks[p + 1].t === '(') { p += 2; const a = expr(); eat(')'); return { t: 'fn', f: 'palindrome', a }; }
       if (tk.t === '(') { p++; const e = expr(); eat(')'); return e; }
       if (tk.t === 'name') {
         p++;

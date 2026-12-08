@@ -133,6 +133,14 @@ is(out('count n = 0\nforever:\n    forever: n = n + 1\nshow n'), 'forever × for
 is(out('count n = 0\nforever:\n    forever: n = n + 1\n    n = n + 5\nshow n\nn = n + 3\nforever: n = n + 2\nshow n'), 'forever × forever\nforever × forever + forever', 'a finite step is swallowed');
 is(out('count n = 7\nforever: n = n + 3\nshow n\nshow n × 2\nshow n × forever\nshow (n + 4) × 3'), 'forever\nforever × 2\nforever × forever\nforever × 3 + 4', 'count arithmetic');
 is(out('count n = forever\nshow n − 1'), 'stopped: there is no step just before forever, so that cannot be taken away', 'no step before forever');
+// forever − forever has no one answer (n + forever is forever for every n): a plain line that says so, not the line
+// about the step before forever; and a count can't go below 0
+is(out('count n = 0\nforever: n = n + 1\nshow n − n'), 'stopped: a count past forever cannot be taken away: any whole number plus forever is forever, so there is no one answer', 'forever − forever');
+is(out('count n = forever × 2\nshow n − forever'), 'stopped: a count past forever cannot be taken away: any whole number plus forever is forever, so there is no one answer', 'forever × 2 − forever');
+is(out('count n = 3\nshow n − 5'), 'stopped: a count cannot go below 0: 3 − 5', 'a count below 0');
+is(out('count n = 7\nshow n − 5\ncount m = forever + 3\nshow m − 2'), '2\nforever + 1', 'counts still subtract');
+// palindrome(n) works as a function too, like backwards(n) (it was a keyword only, so palindrome( ) could not be read)
+is(out('show palindrome(1221)\nshow palindrome(12)\nshow 121 is a palindrome'), 'yes\nno\nyes', 'palindrome( )');
 is(out('count hits = 0  n = 0\nforever: n = n + 1   if n × n ends in 9: hits = hits + 1\nshow hits'), 'forever', 'squares ending in 9: without end');
 is(out('count hits = 0  n = 0\nforever: n = n + 1   if n × n ends in 7: hits = hits + 1\nshow hits'), '0', 'squares ending in 7: none');
 is(out('count hits = 0  x = 3\nforever:\n    if x ends in 3: hits = hits + 1\n    x = x × 10\nshow hits\nshow x'), '1\n0', 'happens once, block form');
