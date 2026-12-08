@@ -34,7 +34,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node tests/run.js && node tests/sign.js",
+    "test": "node tests/run.js && node tests/sign.js && node tests/siege.js",
     "build": "python3 page/build.py"
   },
   "license": "MIT",

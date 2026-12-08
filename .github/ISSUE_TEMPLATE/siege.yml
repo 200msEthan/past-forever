@@ -1,0 +1,24 @@
+name: Siege attack
+description: Throw one loop at Past Forever. A robot runs it, checks the answer a second way in plain Python, and replies in about a minute.
+title: "Siege: "
+labels: ["siege"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One loop per issue, for one name, like the example. The robot runs it through Past Forever, then through
+        [siege/check.py](https://github.com/connabyss/past-forever/blob/main/siege/check.py), a separate checker that
+        shares no code with the engine. If the two disagree, a person looks, and a real break goes in the Hall of Fame.
+        Ten attacks a day each. No AI decides the verdict.
+  - type: textarea
+    id: code
+    attributes:
+      label: Your loop
+      description: A start, one forever rule and a show. + − × / ^ and brackets.
+      render: text
+      value: |
+        x = 2
+        forever: x = 7 ^ x + 1
+        show x
+    validations:
+      required: true

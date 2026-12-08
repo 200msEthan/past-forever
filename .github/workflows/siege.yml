@@ -1,0 +1,141 @@
+name: siege
+# The Siege: anyone opens a "Siege attack" issue with one loop. The judge job runs it through Past Forever and through
+# siege/check.py (plain Python, no engine code), compares the two, and repaints the board and the attacker's card. The
+# publish job posts the verdict, labels the issue and closes it unless a person needs to look. Every night "the house"
+# throws a dozen random loops at it the same way. Attacks, board and cards live alone on the `siege` branch (one commit,
+# replaced each time), so main's history stays clean. No AI and no API key anywhere: the verdict is two programs agreeing.
+on:
+  issues:
+    types: [opened]
+  schedule:
+    - cron: "41 5 * * *"  # 05:41 UTC, after the sign's daily redraw, so the board picks up the new day count
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: siege  # one at a time: every run appends to the same attacks.jsonl
+  cancel-in-progress: false
+  queue: max  # queue up to 100 runs instead of the default one pending run, so no attack is dropped
+
+jobs:
+  judge:
+    # Runs the attack. It can read the repo and nothing else, and the issue text only ever reaches it as a file.
+    if: >-
+      github.repository == 'connabyss/past-forever'
+      && (github.event_name != 'issues'
+          || ((contains(github.event.issue.labels.*.name, 'siege') || startsWith(github.event.issue.title, 'Siege:'))
+              && github.event.issue.user.type != 'Bot'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with: { node-version: 20 }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with: { python-version: "3.12" }
+      - name: Fetch the board so far and the sign's day count
+        run: |
+          mkdir -p "$RUNNER_TEMP/data/out"
+          # A missing siege branch means a fresh start. Any other failure stops the run, so a bad read can never
+          # publish an empty ledger over the real one.
+          rc=0; git ls-remote --exit-code origin refs/heads/siege > "$RUNNER_TEMP/tip" || rc=$?
+          if [ "$rc" = 0 ]; then
+            git fetch -q --depth 1 origin siege
+            git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/data"
+            cut -f1 "$RUNNER_TEMP/tip" > "$RUNNER_TEMP/data/out/base.txt"
+          elif [ "$rc" = 2 ]; then
+            : > "$RUNNER_TEMP/data/out/base.txt"
+          else
+            echo "::error::Couldn't read the siege branch"; exit 1
+          fi
+          git fetch -q --depth 1 origin sign 2>/dev/null && git show FETCH_HEAD:stats.json > "$RUNNER_TEMP/sign.json" || echo '{}' > "$RUNNER_TEMP/sign.json"
+      - name: Judge the attack
+        if: github.event_name == 'issues'
+        env:
+          BODY: ${{ github.event.issue.body }}
+          WHO: ${{ github.event.issue.user.login }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          printf '%s' "$BODY" > "$RUNNER_TEMP/body.md"
+          node siege/attack.js --issue "$RUNNER_TEMP/body.md" --who "$WHO" --number "$NUMBER" --data "$RUNNER_TEMP/data"
+          echo "$NUMBER" > "$RUNNER_TEMP/data/out/issue.txt"
+      - name: The house attacks
+        if: github.event_name != 'issues'
+        run: node siege/house.js "$RUNNER_TEMP/data" 12 "$(date -u +%Y%m%d)"
+      - name: Repaint the board and the cards
+        run: node siege/board.js "$RUNNER_TEMP/data" "$RUNNER_TEMP/sign.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: siege
+          path: ${{ runner.temp }}/data
+          include-hidden-files: false
+
+  publish:
+    # Only this job can write, and it runs none of the repo's code: it pushes the files the judge made and posts its text.
+    needs: judge
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write  # the siege branch (never main)
+      issues: write    # the verdict comment, its label, closing
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: siege
+          path: ${{ runner.temp }}/data
+      - name: Open one issue if the house found something new
+        # before the push: if the push then fails, the next run sees no record and asks again (a repeat, not a miss)
+        if: github.event_name != 'issues'
+        run: |
+          out="$RUNNER_TEMP/data/out"
+          [ -f "$out/house_issue.md" ] || exit 0
+          gh api "repos/$REPO/labels" -f name="siege: needs a look" -f color=ff3caa > /dev/null 2>&1 || true
+          gh api "repos/$REPO/issues" -f title="Siege: the house found something to look at" -F body=@"$out/house_issue.md" \
+            -f "labels[]=siege" -f "labels[]=siege: needs a look" > /dev/null
+      - name: Put the board on the siege branch
+        run: |
+          cd "$RUNNER_TEMP"
+          mkdir -p data/out  # an artifact drops an empty folder
+          mv data/out out
+          git init -q pub && cd pub
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          git checkout -q --orphan siege
+          cp -r ../data/. .
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898828+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "siege: $(cat stats.json)"
+          # a retry of this job after its push already landed: same files, so skip the push and go on to the verdict
+          if git fetch -q --depth 1 origin siege 2>/dev/null && [ "$(git rev-parse FETCH_HEAD^{tree})" = "$(git rev-parse HEAD^{tree})" ]; then
+            echo "Already published."; exit 0
+          fi
+          # replace the branch only if it is still the commit the judge read (empty: it didn't exist yet)
+          git push -q --force-with-lease="siege:$(cat ../out/base.txt)" origin siege
+      - name: Post the verdict
+        if: github.event_name == 'issues'
+        run: |
+          cd "$RUNNER_TEMP/out"
+          n=$(cat issue.txt)
+          verdict=$(jq -r .verdict result.json)
+          gh api "repos/$REPO/issues/$n/comments" -F body=@comment.md > /dev/null
+          case "$verdict" in
+            look|see) label="siege: needs a look" ;;
+            held|held1) label="siege: held" ;;
+            *) label="" ;;
+          esac
+          gh api "repos/$REPO/labels" -f name=siege -f color=96ffc8 > /dev/null 2>&1 || true  # so the issue form can tag the next one
+          gh api "repos/$REPO/issues/$n/labels" -f "labels[]=siege" > /dev/null
+          if [ -n "$label" ]; then
+            gh api "repos/$REPO/labels" -f name="$label" -f color="$(case "$verdict" in look|see) echo ff3caa ;; *) echo 96ffc8 ;; esac)" > /dev/null 2>&1 || true
+            gh api "repos/$REPO/issues/$n/labels" -f "labels[]=$label" > /dev/null
+          fi
+          if [ "$verdict" != look ] && [ "$verdict" != see ]; then
+            gh api -X PATCH "repos/$REPO/issues/$n" -f state=closed -f state_reason=completed > /dev/null
+          fi

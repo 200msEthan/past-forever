@@ -4,6 +4,13 @@ Find one of these and your name goes in the [Hall of Fame](HALL_OF_FAME.md#break
 
 Back to the [README](README.md).
 
+## The Siege (fastest)
+
+[Open a Siege issue](https://github.com/connabyss/past-forever/issues/new?template=siege.yml) with one loop. A robot
+runs it through Past Forever and through [siege/check.py](siege/check.py), a plain Python checker that shares no code
+with the engine, and replies in about a minute. If the two disagree, a person looks, and a real break goes in the Hall
+of Fame. Every attack goes on [the board](siege/README.md), and every attacker gets a card for their own README.
+
 ## The two-minute dare (start here)
 
 No math needed, just the [playground](https://connabyss.github.io/past-forever/) and a calculator. Past Forever
