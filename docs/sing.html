@@ -1,35 +1,38 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Graham's number, as music</title><meta name="description" content="The last 360 digits of Graham's number, worked out by a loop in your browser and played on a paper piano roll."><link rel="canonical" href="https://connabyss.github.io/past-forever/sing.html"><meta property="og:type" content="website"><meta property="og:site_name" content="Past Forever"><meta property="og:title" content="Graham's number, as music"><meta property="og:description" content="The last 360 digits of Graham's number, worked out by a loop in your browser and played on a paper piano roll."><meta property="og:url" content="https://connabyss.github.io/past-forever/sing.html"><meta property="og:image" content="https://connabyss.github.io/past-forever/sing.png"><meta property="og:image:alt" content="A paper piano roll with punched holes running over a brass bar, under the title: The last 360 digits of Graham's number, as music"><meta name="twitter:card" content="summary_large_image"></head><body style="margin:0">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400;1,6..72,500&display=swap">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Graham's number, as music</title><meta name="description" content="The last 360 digits of Graham's number, worked out by a loop in your browser and played on a paper piano roll."><link rel="canonical" href="https://connabyss.github.io/past-forever/sing.html"><meta property="og:type" content="website"><meta property="og:site_name" content="Past Forever"><meta property="og:title" content="Graham's number, as music"><meta property="og:description" content="The last 360 digits of Graham's number, worked out by a loop in your browser and played on a paper piano roll."><meta property="og:url" content="https://connabyss.github.io/past-forever/sing.html"><meta property="og:image" content="https://connabyss.github.io/past-forever/sing.png"><meta property="og:image:alt" content="A pale green piano roll with punched holes running over a lit bar, beside the title: The last 360 digits of Graham's number, as music"><meta name="twitter:card" content="summary_large_image"></head><body style="margin:0">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500&display=swap">
 <style>
-/* a paper piano roll: the digits are punched as holes, and the hole on the brass bar is the note you hear */
-html,body{background:#efe6d2}
-body{color:#1b1712;font-family:Newsreader,Georgia,serif;padding:26px 20px 28px}
+/* a piano roll on the Past Forever machine: the digits are punched as holes, and the hole on the lit bar is the note you hear */
+html,body{background:#07140e}
+body{color:#ecfff4;font-family:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;padding:26px 20px 28px;background:#07140e url(grid.jpg) center top/1400px auto repeat}
 main{max-width:390px;margin:0 auto}
-h1{font:600 36px/1.05 Newsreader,Georgia,serif;margin:0 0 12px;letter-spacing:-.4px;text-wrap:balance}
-p{font-size:18px;line-height:1.36;margin:0 0 10px}
-pre{font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:2px 0 14px 18px}
-.row{display:flex;align-items:baseline;gap:12px;margin:0 0 14px}
-.btn{flex:none;width:92px;background:transparent;color:#2a2016;border:1.5px solid #2a2016;border-radius:0;padding:7px 0 6px;
-  font:italic 500 19px Newsreader,Georgia,serif;box-shadow:2px 2px 0 rgba(42,32,22,.85);cursor:pointer}
-.btn:active{transform:translate(2px,2px);box-shadow:none}
-.btn:focus-visible{outline:2px solid #2a2016;outline-offset:3px}
-.meta{font-size:15px;color:#5d4e3b;font-variant-numeric:tabular-nums}
+h1{font:700 30px/1.1 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase;margin:0 0 14px;letter-spacing:-.01em;text-wrap:balance;
+  color:#ecfff4;text-shadow:0 0 22px rgba(150,240,200,.3),0 2px 10px rgba(0,0,0,.6)}
+p{font-size:17px;line-height:1.45;margin:0 0 10px;color:#b9e3cf}
+pre{font:500 15px/1.55 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;margin:4px 0 14px;padding:10px 14px;color:#d6f6e4;
+  background:#030a07;border-radius:3px;box-shadow:inset 0 3px 8px rgba(0,0,0,.85),0 0 0 1px rgba(196,238,214,.14)}
+.row{display:flex;align-items:center;gap:14px;margin:0 0 16px}
+.btn{flex:none;width:92px;background:#c4eed6;color:#0b2a1f;border:0;border-radius:3px;padding:8px 0 9px;
+  font:700 16px "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;
+  box-shadow:0 0 18px rgba(150,240,200,.35),inset 0 -3px 0 rgba(11,42,31,.35),0 3px 0 #2c5244}
+.btn:active{transform:translateY(2px);box-shadow:0 0 10px rgba(150,240,200,.3),inset 0 -1px 0 rgba(11,42,31,.35),0 1px 0 #2c5244}
+.btn:focus-visible{outline:2px solid #28d6e2;outline-offset:3px}
+.meta{font:500 14px "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;color:#78b298;font-variant-numeric:tabular-nums}
 .machine{position:relative;max-width:354px}
-.win{position:relative;height:296px;overflow:hidden;background:#2b2119 url(felt.jpg) 0 0/354px auto}
-.bar{position:absolute;left:0;right:0;top:191.9px;height:18px;background:linear-gradient(#d0ab63,#a37f40 45%,#6f5529)}
-.bar i{position:absolute;top:6.6px;width:4.8px;height:4.8px;border-radius:50%;background:#5a4220;box-shadow:inset 0 1px 1px rgba(0,0,0,.5)}
-canvas{position:absolute;left:0;top:0;width:100%;height:296px;filter:drop-shadow(0 0 2px rgba(40,25,10,.35))}
+.win{position:relative;height:296px;overflow:hidden;background:#030a07 url(grid.jpg) 0 0/700px auto}
+.bar{position:absolute;left:0;right:0;top:191.9px;height:18px;background:linear-gradient(#ecfff4,#a9e6c8 45%,#4f9c7f);box-shadow:0 0 16px rgba(150,240,200,.45)}
+.bar i{position:absolute;top:6.6px;width:4.8px;height:4.8px;border-radius:50%;background:#0b2a1f;box-shadow:inset 0 1px 1px rgba(0,0,0,.6),0 0 0 1px rgba(222,40,120,.35)}
+canvas{position:absolute;left:0;top:0;width:100%;height:296px;filter:drop-shadow(0 0 3px rgba(0,0,0,.55))}
 .lift{position:absolute;left:0;right:0;top:183.9px;height:34px;pointer-events:none;
-  background:linear-gradient(rgba(255,250,235,0),rgba(255,250,235,.28) 45%,rgba(60,40,15,.22) 62%,rgba(60,40,15,0))}
+  background:linear-gradient(rgba(236,255,244,0),rgba(236,255,244,.26) 45%,rgba(3,10,7,.24) 62%,rgba(3,10,7,0))}
 .win:after{content:'';position:absolute;inset:0;pointer-events:none;
-  box-shadow:inset 0 22px 18px -12px rgba(50,32,12,.5),inset 0 -22px 18px -12px rgba(50,32,12,.42),inset 0 0 0 1px rgba(60,40,15,.25)}
-.stub{position:absolute;top:189.9px;width:16px;height:22px;box-shadow:0 4px 5px rgba(40,25,10,.35);
-  background:linear-gradient(#5e4622,#a8844a 14%,#f3dc9e 30%,#c9a35c 42%,#8a6a35 70%,#4a3518)}
-.stub:after{content:'';position:absolute;top:0;width:6px;height:22px;border-radius:50%;background:radial-gradient(ellipse at 40% 35%,#e9cf8c,#9c7a3e 60%,#5e4622)}
+  box-shadow:inset 0 22px 18px -12px rgba(0,0,0,.6),inset 0 -22px 18px -12px rgba(0,0,0,.5),inset 0 0 0 1px rgba(196,238,214,.18)}
+.stub{position:absolute;top:189.9px;width:16px;height:22px;box-shadow:0 4px 6px rgba(0,0,0,.5);
+  background:linear-gradient(#0b2a1f,#3f7a62 14%,#d6f6e4 30%,#8fc2aa 42%,#2c5244 70%,#07140e)}
+.stub:after{content:'';position:absolute;top:0;width:6px;height:22px;border-radius:50%;background:radial-gradient(ellipse at 40% 35%,#c4eed6,#5f8f7a 60%,#1d3a2f)}
 .stub.l{left:-16px}.stub.r{right:-16px}.stub.l:after{left:-3px}.stub.r:after{right:-3px}
-.foot{font-size:15.5px;color:#5d4e3b;margin-top:18px}
-.foot a{color:#2a2016}
+.foot{font-size:15px;color:#96d6b8;margin-top:18px}
+.foot a{color:#28d6e2}
 </style>
 <main>
 <h1>The last 360 digits of Graham's number, as music</h1>
@@ -2207,7 +2210,7 @@ const UW = 318, RHU = 19, LU = 46, RU = UW - 20, COLU = (RU - LU) / 9, LEADU = 1
 const BARY = 200.9, WH = 296;
 const cv = $('c'), cx = cv.getContext('2d');
 let u = 1, w = 354, dpr = 1;
-// ten ports in the brass bar, one under each column
+// ten ports in the lit bar, one under each column
 const bar = $('bar');
 // seeded wobble, the same every visit: each hole is punched a little differently
 let seed = 11; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -2227,7 +2230,7 @@ function holePath(h, x, y) {                    // a punched hole: a squarish ov
   }
   p.closePath(); return p;
 }
-const paper = new Image(); paper.src = 'paper.jpg';
+const paper = new Image(); paper.src = 'paper-sage.jpg';
 let pat = null, at = -0.5;
 paper.onload = () => { pat = cx.createPattern(paper, 'repeat'); draw(at); };
 function size() {
@@ -2248,28 +2251,28 @@ function draw(n) {                               // note n (can be a fraction) s
   cx.moveTo(0, top); cx.lineTo(w, top); cx.lineTo(w, bot - 5 * rh); cx.lineTo(w * 0.62, bot); cx.lineTo(w * 0.38, bot); cx.lineTo(0, bot - 5 * rh); cx.closePath();
   cx.clip();
   if (pat) { const s = 0.5566 * u / 1.1132; pat.setTransform(new DOMMatrix([s, 0, 0, s, 0, y0 % (paper.height * s)])); cx.fillStyle = pat; cx.fillRect(0, 0, w, WH); }
-  cx.fillStyle = pat ? 'rgba(240,230,205,.22)' : '#efe3c8'; cx.fillRect(0, 0, w, WH);
+  cx.fillStyle = pat ? 'rgba(180,214,198,.2)' : '#b4d6c6'; cx.fillRect(0, 0, w, WH);
   // digits printed beside each hole, and the holes' shadow and lip
   const first = Math.max(0, Math.floor(n - (WH - BARY) / rh) - 2), last = Math.min(N - 1, Math.ceil(n + BARY / rh) + 2);
-  cx.font = 14 * u + 'px Newsreader, Georgia, serif'; cx.textBaseline = 'middle';
+  cx.font = 13 * u + 'px "JetBrains Mono", ui-monospace, monospace'; cx.textBaseline = 'middle';
   const paths = [];
   for (let i = first; i <= last; i++) {
     const h = holes[i], y = y0 - i * rh + h.dy * u, x = (LU + +D[i] * COLU + h.dx) * u;
-    cx.fillStyle = 'rgba(60,45,30,' + (h.ink / 255).toFixed(3) + ')'; cx.fillText(D[i], (14 + h.tx) * u, y + 0.5 * u);
+    cx.fillStyle = 'rgba(11,42,31,' + (h.ink / 255).toFixed(3) + ')'; cx.fillText(D[i], (14 + h.tx) * u, y + 0.5 * u);
     const p = holePath(h, x, y); paths.push(p);
-    cx.save(); cx.translate(0, 1); cx.fillStyle = 'rgba(120,100,70,.45)'; cx.filter = 'blur(0.8px)'; cx.fill(p); cx.restore();
-    cx.save(); cx.translate(-0.75, 0.75); cx.fillStyle = 'rgba(255,248,230,.8)'; cx.fill(p); cx.restore();
+    cx.save(); cx.translate(0, 1); cx.fillStyle = 'rgba(20,60,45,.45)'; cx.filter = 'blur(0.8px)'; cx.fill(p); cx.restore();
+    cx.save(); cx.translate(-0.75, 0.75); cx.fillStyle = 'rgba(236,255,244,.75)'; cx.fill(p); cx.restore();
   }
   // the leader, printed the way old rolls were
   const ly = y0 + 27.5 * u;
   if (ly < WH + 10) {
-    cx.fillStyle = 'rgba(40,30,22,.84)'; cx.textAlign = 'center'; cx.textBaseline = 'top';
-    cx.font = '600 ' + 20 * u + 'px Newsreader, Georgia, serif'; cx.fillText("GRAHAM'S NUMBER", w / 2, ly + 8 * u);
-    cx.font = 12 * u + 'px Newsreader, Georgia, serif'; cx.fillText('the last ' + N + ' digits, last digit first', w / 2, ly + 38 * u);
+    cx.fillStyle = 'rgba(11,42,31,.86)'; cx.textAlign = 'center'; cx.textBaseline = 'top';
+    cx.font = '700 ' + 17 * u + 'px "JetBrains Mono", ui-monospace, monospace'; cx.fillText("GRAHAM'S NUMBER", w / 2, ly + 8 * u);
+    cx.font = 10.5 * u + 'px "JetBrains Mono", ui-monospace, monospace'; cx.fillText('the last ' + N + ' digits, last digit first', w / 2, ly + 38 * u);
     cx.fillRect(w * 0.3, ly + 60 * u, w * 0.4, u); cx.fillText('Past Forever  ·  roll no. 1', w / 2, ly + 70 * u);
     cx.textAlign = 'start';
   }
-  // punch the holes: the felt and the brass show through
+  // punch the holes: the dark window and the lit bar show through
   cx.globalCompositeOperation = 'destination-out'; cx.fillStyle = '#000';
   for (const p of paths) cx.fill(p);
   cx.restore();

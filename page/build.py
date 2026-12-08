@@ -44,4 +44,4 @@ open(os.path.join(here, '..', 'docs', 'index.html'), 'w', encoding='utf8').write
 print('built docs/index.html')
 # the singing roll: Graham's number's last 360 digits, worked out in the page and played on a paper piano roll
 page('sing.src.html', 'sing.html', "Graham's number, as music", "The last 360 digits of Graham's number, worked out by a loop in your browser and played on a paper piano roll.",
-     site + 'sing.html', ('sing.png', "A paper piano roll with punched holes running over a brass bar, under the title: The last 360 digits of Graham's number, as music"))
+     site + 'sing.html', ('sing.png', "A pale green piano roll with punched holes running over a lit bar, beside the title: The last 360 digits of Graham's number, as music"))
