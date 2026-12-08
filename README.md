@@ -43,7 +43,7 @@ add, the more zeros), and the last digits of [Graham's number](GUIDE.md#the-last
 **Two numbers, neither one zero, that multiply to exactly 0.** Run a second loop, `y = 6` then
 `forever: y = y ^ 5`, and it settles to `…081787109376`. Now `show x × y` prints `0`, and `show x + y` prints
 `1`. Check the last 4 digits by hand: `0625 × 9376 = 5860000` (four zeros) and `0625 + 9376 = 10001`. Take more
-digits and you get more zeros. In these numbers, 0 has two non-zero factors (`node cli.js examples/zero_twins.txt`, or tap the second example of the guided tour in
+digits and you get more zeros ([why](GUIDE.md#why-two-non-zero-numbers-can-multiply-to-0)). In these numbers, 0 has two non-zero factors (`node cli.js examples/zero_twins.txt`, or tap the second example of the guided tour in
 the [playground](https://connabyss.github.io/past-forever/)).
 
 **What it can and can't do.** Past Forever answers loops of plain arithmetic on one or a few numbers: adding,

@@ -62,6 +62,24 @@ It isn't the only one. 0 and 1 are their own squares, and so is its twin, `…08
 fifth power forever). Add the twins and you get `…000000000001`, which is 1. That's the `90625 + 9376 = 100001` from
 the [calculator steps](CALCULATOR.md). The `why` for `…918212890625` says it is the one ending in 5, not the only one.
 
+## Why two non-zero numbers can multiply to 0
+
+Look at the last 4 digits of the [README](README.md)'s twins `x = …918212890625` and `y = …081787109376`: `0625`
+and `9376`. A number is a *multiple* of 16 when 16 goes into it evenly, with nothing left over.
+`0625` is `625 = 5 × 5 × 5 × 5`, and `9376 = 16 × 586`, where `16 = 2 × 2 × 2 × 2`. So
+`0625 × 9376 = 625 × 16 × 586 = 10000 × 586 = 5860000`, which ends in four zeros. Keep k digits instead of 4 and the
+same thing happens: the k digits of `x` are a multiple of k fives multiplied together (`5^k`), the k digits of `y` are
+a multiple of k twos (`2^k`), and `5^k × 2^k = 10^k`, a 1 with k zeros after it. The loops are why: `x` starts at 5
+and each turn squares it, so after n turns it is `5^(2^n)`, more and more fives multiplied together, and once there are
+at least k of them its last k digits are a multiple of `5^k` too (because `5^k` also goes into `10^k`). In the same way
+`y` starts at `6 = 2 × 3` and each turn takes the fifth power, so after n turns it is `6^(5^n)`, which holds `5^n`
+twos, and once that is at least k its last k digits are a multiple of `2^k`. So the last k digits of `x × y` are all 0
+for every k, and every digit of `x × y` is 0.
+
+`x + y = 1` works the same way, the other way round: `625 = 16 × 39 + 1` leaves 1 when divided by 16, and
+`9376 = 625 × 15 + 1` leaves 1 when divided by 625. So `0625 + 9376 = 10001` ends in `0001`, and with k digits the
+sum ends in `00…01`.
+
 ## The last digits of Graham's number
 
 [Graham's number](https://en.wikipedia.org/wiki/Graham%27s_number) is defined with Knuth's up-arrows, 64 layers of

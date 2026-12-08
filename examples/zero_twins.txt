@@ -1,5 +1,6 @@
 # Two numbers, neither one zero, that multiply to exactly 0.
 # Check the last 4 digits by hand: 0625 x 9376 = 5860000, and 0625 + 9376 = 10001.
+# Why it works: GUIDE.md, "Why two non-zero numbers can multiply to 0".
 x = 5
 forever: x = x × x
 y = 6
