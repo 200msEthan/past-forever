@@ -67,6 +67,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      actions: write  # start the checks on its own pull request (they don't start by themselves)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -85,10 +86,23 @@ jobs:
           branch="demos/refresh-${GITHUB_RUN_ID}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          existing=$(gh pr list --head "$branch" --state all --json number --jq '.[].number') \
+          # A workflow token's pull request starts no checks, and main needs the bite check: start them by name.
+          # A failed start fails the job, so a rerun (same branch, PR already there) tries again.
+          start_checks() {
+            for wf in bite.yml test.yml; do
+              gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/dispatches" -f ref="$branch" \
+                || { echo "::error::Couldn't start $wf on $branch (the job needs actions: write). Rerun this job."; exit 1; }
+            done
+          }
+          existing=$(gh pr list --head "$branch" --state open --json number --jq '.[].number') \
+            || { echo "::error::Couldn't look up PRs for $branch; not pushing."; exit 1; }
+          closed=$(gh pr list --head "$branch" --state closed --json number --jq '.[].number') \
             || { echo "::error::Couldn't look up PRs for $branch; not pushing."; exit 1; }
           if [ -n "$existing" ]; then
-            echo "A PR for $branch already exists (open or closed); not touching it."; exit 0
+            echo "The PR for $branch is already open; starting its checks only."; start_checks; exit 0
+          fi
+          if [ -n "$closed" ]; then
+            echo "A PR for $branch was closed; not touching it."; exit 0
           fi
           git checkout -B "$branch"
           git add media/playground.gif
@@ -105,3 +119,4 @@ jobs:
             echo "::error::Branch $branch is pushed but the pull request couldn't be opened (a repo setting may block Actions from opening PRs). Open it by hand or rerun this job."
             exit 1
           fi
+          start_checks

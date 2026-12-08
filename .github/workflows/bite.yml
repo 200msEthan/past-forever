@@ -5,7 +5,11 @@ name: bite
 # NO TEST NOTICED. It posts one comment with the result and updates that same comment on later pushes.
 # Free, no key. Bite runs the tests with `npm test` (node tests/run.js, tests/sign.js, tests/siege.js and tests/mcp.js, about 25 seconds); the referee and the
 # other long checks stay in test.yml. Bite only takes out JavaScript here, since that's what the tests run.
-on: pull_request
+on:
+  pull_request:
+  # A bot's own pull request (Docs Keeper, the demos refresh) starts no checks: a workflow token's pull request never
+  # does. The bot starts this by name on its branch instead.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -13,7 +17,7 @@ permissions:
 
 # a new push to the same PR stops its older run instead of queueing behind it
 concurrency:
-  group: bite-${{ github.event.pull_request.number }}
+  group: bite-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -23,8 +27,32 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with: { node-version: 20 }
       - uses: connabyss/bite@973a75608a96e8e8181ce28dac1ed6f245ad1f5e  # v1.0.11
+        if: github.event_name == 'pull_request'
+      # Started by name on a bot's branch: the same Bite as the step above (keep the two in step), checking the branch's
+      # commits since it left the default branch, with the result in the job summary (no pull request number to
+      # comment on). A released Bite action does this itself, so after the next bump this step can go.
+      - name: Bite checks a bot's branch (started by name)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          DEFAULT: ${{ github.event.repository.default_branch }}
+        run: |
+          pipx install "git+https://github.com/connabyss/bite@973a75608a96e8e8181ce28dac1ed6f245ad1f5e"
+          base=$(git merge-base "origin/$DEFAULT" HEAD)
+          n=$(git rev-list --count --no-merges "$base..HEAD")
+          [ "$n" -gt 0 ] || { echo "No commits since $DEFAULT: nothing to check."; exit 0; }
+          [ "$n" -gt 20 ] && n=20
+          rc=0
+          bite --free --since "$base" --last "$n" --free-checks "$n" || rc=$?
+          if [ -f bite_proof/FREE_REPORT.md ]; then cat bite_proof/FREE_REPORT.md >> "$GITHUB_STEP_SUMMARY"; fi
+          [ "$rc" -eq 0 ] || exit "$rc"
+          if grep -q '^### .*❌' bite_proof/COMMENT.md 2>/dev/null; then
+            echo "::error::Bite: the tests fail on this branch's newest commit, so Bite couldn't check it."; exit 1
+          fi
+          if [ -f bite_proof/FREE_REPORT.md ]; then
+            echo "::error::Bite: a change on this branch isn't guarded by any test (details in the job summary)."; exit 1
+          fi
