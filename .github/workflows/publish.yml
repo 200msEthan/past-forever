@@ -2,7 +2,7 @@ name: publish
 
 # Puts Past Forever on npm (npx past-forever) when a release is published. No token: npm trusts this workflow
 # directly (Trusted Publishing, set up once on npmjs.com for connabyss/past-forever, workflow publish.yml,
-# environment npm). release.yml starts it by name on the new tag, since a release made by a workflow's token
+# environment npm, with direct "npm publish" allowed, not only staged). release.yml starts it by name on the new tag, since a release made by a workflow's token
 # doesn't send the "published" event. It can also be started by hand with a tag, to put an existing release on npm.
 # npm only lets a package get a trusted publisher after it exists, so the very first publish is done by hand.
 
@@ -19,7 +19,9 @@ on:
 permissions:
   contents: read
 
-concurrency: publish
+concurrency:
+  group: publish-${{ inputs.tag || github.event.release.tag_name }}  # one run per version; other versions don't cancel it
+  cancel-in-progress: false
 
 jobs:
   publish:
@@ -54,7 +56,23 @@ jobs:
         id: seen
         run: |
           version=$(node -p "require('./package.json').version")
-          if npm view "past-forever@$version" version >/dev/null 2>&1; then
+          # Only a clear "not found" (E404) means the package is new; any other registry error fails, so it can be retried.
+          if ! out=$(npm view past-forever versions --json 2>&1); then
+            if grep -q "E404" <<<"$out"; then
+              # npm only lets a package that already exists trust this workflow, so the first publish (0.2.1) is by hand.
+              # Any later version still missing from npm means that handoff never happened, so it fails loudly.
+              if [ "$version" != "0.2.1" ]; then
+                echo "::error::past-forever isn't on npm, but $version isn't the first release. Publish 0.2.1 by hand and add the trusted publisher first."
+                exit 1
+              fi
+              echo "::notice::past-forever isn't on npm yet. Publish it once by hand, then add this workflow as its trusted publisher (allow npm publish, not only staged)."
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "::error::Couldn't ask npm about past-forever: $out"
+            exit 1
+          fi
+          if node -e 'const v=JSON.parse(process.argv[1]); process.exit([].concat(v).includes(process.argv[2]) ? 0 : 1)' "$out" "$version"; then
             echo "past-forever@$version is already on npm."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi

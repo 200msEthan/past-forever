@@ -1,6 +1,6 @@
 {
   "name": "past-forever",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A small language where a loop can run forever, and the program carries on afterward.",
   "keywords": [
     "programming-language",
