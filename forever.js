@@ -382,7 +382,11 @@ function equal(a, b) {                 // -> bool value or unknown
   for (const [x, y] of [[a, b], [b, a]]) if (x.selfPow && y.powOf && y.powOf.top === x && y.powOf.base === x.selfPow) return bool(true, 'the loop settled on a number that stays the same after one more step, so it is ' + x.selfPow + ' ^ itself', 'proved');
   const d = arith('-', a, b);
   if (d.k === 'num') return bool(qzero(d.q), qzero(d.q) ? 'this follows from the rule the number obeys once its loop has run forever' : undefined, qzero(d.q) ? 'proved' : undefined);
-  const n = Math.min(EQ_DIGITS, d.maxDigits || Infinity), r = d.mod(n);
+  const n = Math.min(EQ_DIGITS, d.maxDigits || Infinity);
+  // look a few digits deep first: most different numbers differ early, and the deep look can be slow (#52: a tower
+  // like x = 5 ^ x took 43 s to give its last 1000 digits). Any digit that differs is a real difference.
+  let r = 0n;
+  for (const t of [16, 128, n]) { if (t > n) continue; r = d.mod(t); if (r !== 0n) break; }
   if (r !== 0n) {
     let j = 1; while (r % pow10(j) === 0n) j++;
     return bool(false, 'they differ at digit ' + j + ' from the right', 'proved');

@@ -31,7 +31,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with: { node-version: 20 }
-      - uses: connabyss/bite@973a75608a96e8e8181ce28dac1ed6f245ad1f5e  # v1.0.11
+      - uses: connabyss/bite@3232cec247d9b8a1cd07e8a23ff2622ccaef3389  # v1.0.13
         if: github.event_name == 'pull_request'
       # Started by name on a bot's branch: the same Bite as the step above (keep the two in step), checking the branch's
       # commits since it left the default branch, with the result in the job summary (no pull request number to

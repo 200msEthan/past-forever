@@ -181,6 +181,11 @@ is(out('x = 3\nrepeat 4: x = x × x\nshow x\nshow backwards(1230)\nshow 12321 is
 // The 30 digits were worked out separately with Euler's theorem in Python.
 is(out('x = 0\nforever: x = 2 ^ x\nshow 30 digits of x\nshow 2 ^ x = x'), '…159853338098615075353432948736\nyes  (proved)', 'tower of 2s settles');
 is(out('x = 0\nforever: x = 5 ^ x\nshow 30 digits of x'), '…159083587117493152618408203125', 'tower of 5s settles');
+{ // #52: x × x = x on a tower of 5s took 43 s, because "same?" always worked out 1000 digits first
+  const t0 = Date.now(), got = out('x = 6\nforever: x = 5 ^ x\nshow x × x = x');
+  is(got, 'no  (proved)', 'tower of 5s: x × x is not x (#52)');
+  is(Date.now() - t0 < 3000, true, 'tower of 5s: x × x = x answers in under 3 s, not 43 (#52)');
+}
 is(out('x = 3\nforever: x = 12 ^ x\nshow 30 digits of x'), '…359135848584931714421454012416', 'tower of 12s settles');
 is(out('x = 0\nforever: x = 10 ^ x\nshow x'), '…000000000000', 'tower of 10s settles on 0');
 is(out('x = 0\nforever: x = 2 ^ x\nshow 2 ^ (x + 1)').startsWith('stopped: a power with an endless'), true, 'a 2 on the bottom still needs a top known to be huge');

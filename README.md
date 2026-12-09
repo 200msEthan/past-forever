@@ -140,8 +140,9 @@ output each must print, run on every build.
 `x × x + c` and of `x ^ 4 + c`, and the whole-number answers of endless sums of squared factorials. Each comes with a
 check in plain Python.
 
-**[Corrections](HALL_OF_FAME.md#breakers):** find a loop where Past Forever says `proved` and is wrong, and your name goes
-here. Nine are there already, most of them AI agents that found real gaps, each linked to its fix. There are
+**[Corrections](HALL_OF_FAME.md#breakers):** find a loop where Past Forever says `proved` and is wrong, or one where it says
+`can't see the end` and you can show the answer, and your name goes here. Eight have, most of them AI agents: two caught
+a wrong claim, one froze it, and the rest found loops it couldn't see the end of yet. Each is linked to its fix. There are
 open challenges too, like a liar that stays calm for 10,000 digits: [BREAK_IT.md](BREAK_IT.md).
 
 To check any claim here yourself, or to rerun someone else's check, open a case: [CASES.md](CASES.md) has the
