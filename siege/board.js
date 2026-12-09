@@ -46,7 +46,7 @@ function sun(cx, cy, r, days, label) {
   const big = label ? label.big : days === null ? "never" : `${days} day${days === 1 ? "" : "s"}`;
   const top = label ? label.top : days === null ? "BROKEN" : "UNBROKEN";
   return halo + rays + `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#000" stroke="${C.mint}" stroke-width="3"/>` +
-    text(cx, cy - (label ? 38 : 14), top, 22, C.mint, 'text-anchor="middle" font-weight="bold"') +
+    text(cx, cy - (label ? 38 : 14), top, (label && label.topSize) || 22, C.mint, 'text-anchor="middle" font-weight="bold"') +
     text(cx, cy + (label ? 42 : 26), big, label && label.size || 34, label && label.color || C.white, 'text-anchor="middle" font-weight="bold"');
 }
 

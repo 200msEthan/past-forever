@@ -131,13 +131,21 @@ function tally(rows, { cracked = [], issues = [], before = null, at, commit, run
 const WORD = { decided: "Past Forever solved it", seen: "our checker proved it", cracked: "a person proved it", open: "undecided", alarm: "the checkers disagree", notnum: "not allowed (÷ 2 or 5)", other: "other" };
 const BAR = [["decided", C.mint], ["seen", C.cyan], ["cracked", C.white], ["open", C.mag], ["alarm", "#ffd23c"], ["notnum", C.line], ["other", C.dim]];
 
-function bar(x, y, w, h, f) {
+// grey text a notch brighter than the grid's dim green, so small print stays readable on a phone
+const DIM = "#8fb89e";
+// the "not allowed" share: hatched, so it never reads as unsolved
+const HATCH = `<defs><pattern id="na" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="${C.bg}"/><rect width="4" height="10" fill="${C.line}"/></pattern></defs>`;
+
+// fs is the smallest text size that still reads at 12px once the board is shrunk to GitHub's width
+function bar(x, y, w, h, f, fs) {
   let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${C.line}"/>`;
   let at = x;
   for (const [k, col] of BAR) {
     if (!f[k]) continue;
     const ww = (f[k] / f.loops) * w;
-    s += `<rect x="${at.toFixed(1)}" y="${y}" width="${ww.toFixed(1)}" height="${h}" fill="${col}"${k === "notnum" ? ' fill-opacity="0.6"' : ""}/>`;
+    s += `<rect x="${at.toFixed(1)}" y="${y}" width="${ww.toFixed(1)}" height="${h}" fill="${k === "notnum" ? "url(#na)" : col}"/>`;
+    const label = k === "notnum" ? `${num(f[k])} not allowed` : "";
+    if (label && ww > label.length * fs * 0.62 + 16) s += text((at + ww / 2).toFixed(1), y + h / 2 + fs * 0.36, label, fs, C.white, 'text-anchor="middle"');
     at += ww;
   }
   return s;
@@ -150,104 +158,110 @@ const answer = (r) => {
   if (r.py === "never" && r.pyProof) return "the answer: never settles (proved in Python)";
   if (r.py === "settles" && r.pyProof && r.pyDigits) return `the answer: settles on …${r.pyDigits.slice(-10)} (proved in Python)`;
   if (r.py === "settles" && r.pyDigits) return `checker's guess: settles on …${r.pyDigits.slice(-10)} (not a proof)`;
-  return r.pyDetail && /2 or 5/.test(r.pyDetail) ? "it divides by even numbers that cancel: no tool here decides it" : "no tool here decides it";
+  return r.pyDetail && /2 or 5/.test(r.pyDetail) ? "even divisions cancel: no tool decides it" : "no tool here decides it";
 };
 // what stumps Past Forever: everything it says "can't see the end" to, proved by someone else or not
 const stumped = (c) => c.seen + c.open + c.cracked;
 const tried = (c) => c.loops - c.notnum;   // the loops that are numbers at all
 
 function board(t, wide) {
+  // the wide board shows at about half size on GitHub, the phone one at under half: every size here is picked so the
+  // smallest text still comes out at 12px or more (SMALL), with the body a little bigger (BODY)
   const W = wide ? 1600 : 800;
   const L = wide ? 80 : 40, R = W - L;
+  const SMALL = wide ? 24 : 27, BODY = wide ? 26 : 29, HEAD = wide ? 28 : 30;
   const c = t.counts;
   const holdouts = t.loops.filter((r) => r.status === "open");
-  const parts = [];
+  const parts = [HATCH];
   let y;
   // the sun brags about coverage: the share of real loops Past Forever solves on its own (rounded down, never up)
   const pct = tried(c) ? Math.floor((1000 * c.decided) / tried(c)) / 10 : 0;
-  const sunLabel = { top: "IT SOLVES", big: pct.toFixed(1) + "%", size: 56, color: C.mint };
+  const sunLabel = { top: "IT SOLVES", topSize: HEAD, big: pct.toFixed(1) + "%", size: 56, color: C.mint };
   const others = c.seen + c.cracked;      // Past Forever can't, but they're proved another way
-  const line2 = `Past Forever solves ${num(c.decided)} of ${num(tried(c))}.` + (others ? ` ${num(others)} more are proved another way.` : "");
+  const line2 = `Past Forever solves ${num(c.decided)} of ${num(tried(c))}.`;   // the "proved elsewhere" stat below carries the rest
+  const cta = c.open ? (c.open === 1 ? "> CRACK THE LAST ONE" : `> CRACK THE LAST ${num(c.open)}`) : "> TEACH IT MORE";
   if (wide) {
-    parts.push(text(L, 110, "THE PAST FOREVER CENSUS", 56, C.mint, 'font-weight="bold"'));
-    parts.push(text(L, 172, "Some loops run forever and still have an answer.", 26, C.white, 'font-weight="bold"'));
-    parts.push(text(L, 210, line2, 26, C.white, 'font-weight="bold"'));
-    parts.push(text(L, 258, "Numbers here have digits that run forever to the left, like …918212890625.", 19, C.dim));
-    parts.push(text(L, 286, "A loop settles when its last digits stop changing: start at x = 5, then forever", 19, C.dim));
-    parts.push(text(L, 314, "x = x × x, and they settle on …918212890625. Or they never stop: never settles.", 19, C.dim));
-    parts.push(text(L + 470, 378, c.open ? (c.open === 1 ? "Nobody has decided this one yet. Can you?" : `Nobody has decided these ${num(c.open)} yet. Can you?`) : "Every loop here is decided. Bigger shapes next.", 20, C.white));
-    parts.push(`<rect x="${L}" y="340" width="440" height="58" rx="6" fill="none" stroke="${C.mag}" stroke-width="3"/>`);
-    parts.push(text(L + 220, 378, c.open ? (c.open === 1 ? "> CRACK THE LAST ONE" : `> CRACK THE LAST ${num(c.open)}`) : "> TEACH IT MORE", 22, C.mag, 'text-anchor="middle" font-weight="bold"'));
-    parts.push(sun(1310, 215, 120, 0, sunLabel));
-    y = 490;
+    parts.push(text(L, 110, "THE PAST FOREVER CENSUS", 60, C.mint, 'font-weight="bold"'));
+    parts.push(text(L, 176, "Some loops run forever and still have an answer.", 30, C.white, 'font-weight="bold"'));
+    parts.push(text(L, 220, line2, 30, C.white, 'font-weight="bold"'));
+    parts.push(text(L, 272, "Digits run forever to the left, like …918212890625. A loop", SMALL, DIM));
+    parts.push(text(L, 306, "settles when its last digits stop changing, or it never settles.", SMALL, DIM));
+    parts.push(`<rect x="${L}" y="340" width="460" height="64" rx="6" fill="none" stroke="${C.mag}" stroke-width="3"/>`);
+    parts.push(text(L + 230, 382, cta, BODY, C.mag, 'text-anchor="middle" font-weight="bold"'));
+    parts.push(text(L + 490, 382, c.open ? "Nobody has decided these. Can you?" : "Every loop here is decided.", SMALL, C.white));
+    parts.push(sun(1350, 215, 120, 0, sunLabel));
+    y = 500;
   } else {
-    parts.push(text(L, 76, "THE PAST FOREVER", 46, C.mint, 'font-weight="bold"'));
-    parts.push(text(L, 130, "CENSUS", 46, C.mint, 'font-weight="bold"'));
-    parts.push(text(L, 184, "Some loops run forever and", 24, C.white, 'font-weight="bold"'));
-    parts.push(text(L, 216, "still have an answer.", 24, C.white, 'font-weight="bold"'));
-    parts.push(sun(400, 420, 120, 0, sunLabel));
-    parts.push(text(400, 640, `Past Forever solves ${num(c.decided)} of ${num(tried(c))}.`, 22, C.white, 'text-anchor="middle"'));
-    parts.push(text(400, 672, c.open ? `Nobody has decided ${num(c.open)}. Can you?` : "Every one here is decided.", 22, C.white, 'text-anchor="middle"'));
-    ["Digits here run forever to the left,", "like …918212890625. A loop settles", "when its last digits stop changing."]
-      .forEach((s, i) => parts.push(text(400, 716 + i * 28, s, 18, C.dim, 'text-anchor="middle"')));
-    parts.push(`<rect x="${L}" y="816" width="${W - 2 * L}" height="58" rx="6" fill="none" stroke="${C.mag}" stroke-width="3"/>`);
-    parts.push(text(400, 854, c.open ? (c.open === 1 ? "> CRACK THE LAST ONE" : `> CRACK THE LAST ${num(c.open)}`) : "> TEACH IT MORE", 24, C.mag, 'text-anchor="middle" font-weight="bold"'));
-    y = 950;
+    parts.push(text(L, 76, "THE PAST FOREVER", 50, C.mint, 'font-weight="bold"'));
+    parts.push(text(L, 134, "CENSUS", 50, C.mint, 'font-weight="bold"'));
+    parts.push(text(L, 190, "Some loops run forever", BODY, C.white, 'font-weight="bold"'));
+    parts.push(text(L, 228, "and still have an answer.", BODY, C.white, 'font-weight="bold"'));
+    parts.push(sun(400, 430, 120, 0, sunLabel));
+    parts.push(text(400, 654, `Past Forever solves ${num(c.decided)} of ${num(tried(c))}.`, BODY, C.white, 'text-anchor="middle"'));
+    parts.push(text(400, 694, c.open ? `Nobody has decided ${num(c.open)}. Can you?` : "Every one here is decided.", BODY, C.white, 'text-anchor="middle"'));
+    ["Digits run forever to the left,", "like …918212890625. A loop settles", "when its last digits stop changing."]
+      .forEach((s, i) => parts.push(text(400, 744 + i * 36, s, SMALL, DIM, 'text-anchor="middle"')));
+    parts.push(`<rect x="${L}" y="866" width="${W - 2 * L}" height="66" rx="6" fill="none" stroke="${C.mag}" stroke-width="3"/>`);
+    parts.push(text(400, 910, cta, HEAD, C.mag, 'text-anchor="middle" font-weight="bold"'));
+    y = 1010;
   }
   const stats = [
-    [num(tried(c)), "loops tried", `${FAMILIES.length} shapes, small numbers`, C.cyan],
-    [num(c.decided), "Past Forever solved", `${num(c.double)} double-checked in Python`, C.mint],
-    [num(c.seen + c.cracked), "proved another way", others ? "Past Forever must learn these" : "none: it solves them itself", C.cyan],
-    [num(c.open), "undecided", c.open ? "no tool here decides them" : "every answer here is known", c.open ? C.mag : C.mint],
+    [num(tried(c)), "loops tried", `${FAMILIES.length} shapes`, C.cyan],
+    [num(c.decided), "solved by it", c.double === c.decided ? "all rechecked in Python" : `${num(c.double)} rechecked`, C.mint],
+    [num(c.seen + c.cracked), "proved elsewhere", others ? "it must learn these" : "none needed", C.cyan],
+    [num(c.open), "undecided", c.open ? "nothing decides them" : "every answer known", c.open ? C.mag : C.mint],
   ];
   stats.forEach(([n, a, b, col], i) => {
     const x = wide ? L + i * 370 : L + (i % 2) * 370;
-    const yy = wide ? y : y + Math.floor(i / 2) * 130;
-    parts.push(text(x, yy, n, wide ? 50 : 44, col, 'font-weight="bold"'));
-    parts.push(text(x, yy + 44, a, 20, C.white));
-    parts.push(text(x, yy + 72, b, 17, C.dim));
+    const yy = wide ? y : y + Math.floor(i / 2) * 150;
+    parts.push(text(x, yy, n, wide ? 56 : 50, col, 'font-weight="bold"'));
+    parts.push(text(x, yy + 44, a, BODY, C.white));
+    parts.push(text(x, yy + 80, b, SMALL, DIM));
   });
-  y += wide ? 130 : 260;
+  y += wide ? 140 : 290;
   if (c.alarm) {
-    parts.push(text(L, y, `⚠ ${c.alarm} loop${c.alarm === 1 ? "" : "s"} where the two checkers disagree: a person is looking`, 22, "#ffd23c", 'font-weight="bold"'));
+    parts.push(text(L, y, `⚠ ${c.alarm} loop${c.alarm === 1 ? "" : "s"}: the two checkers disagree`, BODY, "#ffd23c", 'font-weight="bold"'));
     y += 50;
   }
   parts.push(`<line x1="${L}" y1="${y}" x2="${R}" y2="${y}" stroke="${C.line}" stroke-width="2"/>`);
-  y += 46;
-  parts.push(text(L, y, "SHAPE BY SHAPE", 22, C.mint, 'font-weight="bold"'));
-  y += 20;
-  const legend = [["Past Forever solved it", C.mint], ["our checker proved it", C.cyan], ["a person proved it", C.white], ["undecided", C.mag], ["not allowed (÷ 2 or 5)", C.line]];
+  y += 56;
+  parts.push(text(L, y, "SHAPE BY SHAPE", HEAD, C.mint, 'font-weight="bold"'));
+  y += 22;
+  // only the colors that show up get a key
+  const legend = [["solved by it", C.mint, "decided"], ["proved elsewhere", C.cyan, "seen"], ["a person proved it", C.white, "cracked"], ["undecided", C.mag, "open"], ["not allowed: ÷ 2 or 5", "url(#na)", "notnum"]]
+    .filter(([, , k]) => k === "decided" || c[k]);
   let lx = L;
   for (const [s, col] of legend) {
-    const w = 24 + s.length * 10 + 30;
-    if (lx + w > R + 30) { lx = L; y += 30; }
-    parts.push(`<rect x="${lx}" y="${y + 6}" width="16" height="16" fill="${col}"/>`);
-    parts.push(text(lx + 24, y + 21, s, 16, C.dim));
+    const w = 34 + s.length * SMALL * 0.62 + 36;
+    if (lx + w > R + 36) { lx = L; y += 40; }
+    parts.push(`<rect x="${lx}" y="${y + 8}" width="22" height="22" fill="${col}" stroke="${C.line}"/>`);
+    parts.push(text(lx + 32, y + 28, s, SMALL, DIM));
     lx += w;
   }
-  y += 50;
+  y += 64;
   for (const f of t.families) {
     const k = stumped(f);
-    const right = f.open ? `${num(f.open)} undecided` : k ? `${num(k)} proved elsewhere` : "all solved";
+    const allowed = f.loops - f.notnum;
+    const right = f.open ? `${num(f.open)} undecided` : k ? `${num(k)} proved elsewhere` : f.notnum ? `all ${num(allowed)} solved` : "all solved";
     const col = f.open ? C.mag : k ? C.cyan : C.mint;
     const fam = FAMILIES.find((x) => x.id === f.id);
     if (wide) {
-      parts.push(text(L, y + 12, fam.rule, 20, C.white));
-      parts.push(text(L, y + 36, fam.note, 15, C.dim));
-      parts.push(bar(620, y + 4, 620, 26, f));
-      parts.push(text(R, y + 24, right, 20, col, 'text-anchor="end" font-weight="bold"'));
-      y += 58;
+      parts.push(text(L, y + 16, fam.rule, BODY, C.white));
+      parts.push(text(L, y + 50, fam.note, SMALL, DIM));
+      parts.push(bar(700, y + 2, 440, 40, f, SMALL));   // ends at 1140, leaving room for "10 proved elsewhere"
+      parts.push(text(R, y + 32, right, BODY, col, 'text-anchor="end" font-weight="bold"'));
+      y += 80;
     } else {
-      parts.push(text(L, y + 18, fam.rule, 19, C.white));
-      parts.push(text(R, y + 18, right, 18, col, 'text-anchor="end" font-weight="bold"'));
-      parts.push(text(L, y + 42, fam.note, 15, C.dim));
-      parts.push(bar(L, y + 52, W - 2 * L, 20, f));
-      y += 96;
+      parts.push(text(L, y + 22, fam.rule, BODY, C.white));
+      parts.push(text(R, y + 22, right, SMALL, col, 'text-anchor="end" font-weight="bold"'));
+      parts.push(text(L, y + 58, fam.note, SMALL, DIM));
+      parts.push(bar(L, y + 74, W - 2 * L, 40, f, SMALL));
+      y += 146;
     }
   }
   y += 10;
   parts.push(`<line x1="${L}" y1="${y}" x2="${R}" y2="${y}" stroke="${C.line}" stroke-width="2"/>`);
-  y += 46;
+  y += 56;
   // what stumps it: nobody's proved first, then the rest, one of each kind first (family + its first number), so the
   // list shows the spread, not one shape eight times
   const pool = holdouts.concat(t.loops.filter((r) => r.status === "seen" || r.status === "cracked"));
@@ -257,52 +271,59 @@ function board(t, wide) {
     for (const r of pool) { const k = key(r); if (!seenKind.has(k) && !spread.includes(r)) { seenKind.add(k); spread.push(r); } }
   }
   const show = spread.concat(pool.filter((r) => !spread.includes(r))).slice(0, wide ? 8 : 6);
-  parts.push(text(L, y, c.open ? `THE LAST ${num(holdouts.length)}: NOBODY HAS DECIDED THESE` + (show.length < pool.length ? ` (${show.length} shown)` : "") : `WHAT STUMPS IT (${show.length} of ${num(pool.length)})`, 22, C.mint, 'font-weight="bold"'));
-  y += 44;
-  if (!show.length) { parts.push(text(L, y, "Nothing. Past Forever solves every loop here. Time for bigger numbers.", 22, C.dim)); y += 44; }
+  const more = show.length < pool.length ? ` (${show.length} shown)` : "";
+  if (wide) parts.push(text(L, y, (c.open ? `THE LAST ${num(holdouts.length)}: NOBODY HAS DECIDED THESE` : `WHAT STUMPS IT`) + more, HEAD, C.mint, 'font-weight="bold"'));
+  else {
+    parts.push(text(L, y, c.open ? `THE LAST ${num(holdouts.length)}` + more : "WHAT STUMPS IT" + more, HEAD, C.mint, 'font-weight="bold"'));
+    if (c.open) { y += 40; parts.push(text(L, y, "nobody has decided these", SMALL, DIM)); }
+  }
+  y += 54;
+  if (!show.length) { parts.push(text(L, y, "Nothing. Past Forever solves every loop here.", BODY, DIM)); y += 50; }
   for (const r of show) {
     const tag = r.status === "open" ? ["open", C.mag] : r.status === "cracked" ? ["cracked", C.white] : ["known", C.cyan];
     if (wide) {
-      parts.push(text(L, y, rule(r.src), 22, C.white));
-      parts.push(text(L + 380, y, "start " + from(r.src), 20, C.dim));
-      parts.push(text(L + 560, y, cut(answer(r), 64), 20, C.dim));
-      parts.push(text(R, y, tag[0], 22, tag[1], 'text-anchor="end" font-weight="bold"'));
-      y += 44;
+      parts.push(text(L, y, rule(r.src), BODY, C.white));
+      parts.push(text(L + 360, y, "start " + from(r.src), SMALL, DIM));
+      parts.push(text(L + 560, y, cut(answer(r), 48), SMALL, DIM));
+      parts.push(text(R, y, tag[0], BODY, tag[1], 'text-anchor="end" font-weight="bold"'));
+      y += 50;
     } else {
-      parts.push(text(L, y, cut(rule(r.src), 26), 21, C.white));
-      parts.push(text(L + 360, y, "start " + from(r.src), 18, C.dim));
-      parts.push(text(R, y, tag[0], 21, tag[1], 'text-anchor="end" font-weight="bold"'));
-      parts.push(text(L, y + 28, cut(answer(r), 64), 16, C.dim));
-      y += 66;
+      parts.push(text(L, y, cut(rule(r.src), 22), BODY, C.white));
+      parts.push(text(L + 420, y, "start " + from(r.src), SMALL, DIM));
+      parts.push(text(R, y, tag[0], BODY, tag[1], 'text-anchor="end" font-weight="bold"'));
+      parts.push(text(L, y + 38, cut(answer(r), 42), SMALL, DIM));
+      y += 88;
     }
   }
   y += 16;
   parts.push(`<line x1="${L}" y1="${y}" x2="${R}" y2="${y}" stroke="${C.line}" stroke-width="2"/>`);
-  y += 46;
+  y += 56;
   const ko = (t.history || []).slice(-5).reverse();
-  parts.push(text(L, y, "LATEST KNOCKOUTS", 22, C.mint, 'font-weight="bold"'));
-  y += 44;
+  parts.push(text(L, y, "LATEST KNOCKOUTS", HEAD, C.mint, 'font-weight="bold"'));
+  y += 50;
   if (!ko.length) {
-    parts.push(text(L, y, "None yet. Teach forever.js a rule that solves one of the", 20, C.dim));
-    parts.push(text(L, y + 30, "stumpers, and it lands here with your commit on the next count.", 20, C.dim));
-    y += 74;
+    const lines = wide ? ["None yet. Teach forever.js a rule that solves a stumper,", "and it lands here with your commit on the next count."]
+      : ["None yet. Teach forever.js a rule", "that solves one, and it lands here", "with your commit."];
+    lines.forEach((s, i) => parts.push(text(L, y + i * 38, s, SMALL, DIM)));
+    y += lines.length * 38 + 10;
   }
   for (const k of ko) {
-    parts.push(text(L, y, `${k.at.slice(0, 10)}  ${cut(rule(k.src), wide ? 34 : 22)}`, 20, C.white));
-    if (wide) parts.push(text(L + 640, y, cut(k.pf, 40), 20, C.dim));
-    parts.push(text(R, y, k.commit ? k.commit.slice(0, 7) : "", 20, C.cyan, 'text-anchor="end"'));
-    y += 40;
+    parts.push(text(L, y, `${k.at.slice(5, 10)}  ${cut(rule(k.src), wide ? 30 : 18)}`, SMALL, C.white));
+    if (wide) parts.push(text(L + 660, y, cut(k.pf, 34), SMALL, DIM));
+    parts.push(text(R, y, k.commit ? k.commit.slice(0, 7) : "", SMALL, C.cyan, 'text-anchor="end"'));
+    y += 44;
   }
   y += 30;
   const foot = wide ? [
-    `Counted ${t.at.slice(0, 10)}${t.commit ? " at commit " + t.commit.slice(0, 7) : ""}. Our checker is siege/check.py, plain Python that shares no code with`,
-    `Past Forever. ${num(c.notnum)} more loops aren't allowed: they divide by a 2 or a 5. No AI decides anything.`,
+    `Counted ${t.at.slice(0, 10)}${t.commit ? " at " + t.commit.slice(0, 7) : ""}. Second checker: siege/check.py, plain Python that`,
+    `shares no code with Past Forever. ${num(c.notnum)} loops divide by a 2 or 5: not allowed. No AI decides.`,
   ] : [
-    `Counted ${t.at.slice(0, 10)}. Our checker is plain`,
-    "Python (siege/check.py). No AI decides anything.",
+    `Counted ${t.at.slice(0, 10)}. Second checker:`,
+    "plain Python (siege/check.py).",
+    "No AI decides anything.",
   ];
-  foot.forEach((s, i) => parts.push(text(L, y + i * 30, s, 18, C.dim)));
-  const H = y + foot.length * 30 + 30;
+  foot.forEach((s, i) => parts.push(text(L, y + i * 38, s, SMALL, DIM)));
+  const H = y + foot.length * 38 + 30;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT}">` +
     `<rect width="${W}" height="${H}" fill="${C.bg}"/>` + grid(W, H, 40) + parts.join("") + "</svg>\n";
 }
