@@ -1,0 +1,5 @@
+print(5 ** 3 ** 2)
+print((5 ** 3) ** 2)
+print(5 ** (3 ** 2))
+print("yes" if 5 ** 3 ** 2 == 5 ** (3 ** 2) else "no")
+print("yes" if 5 ** 3 ** 2 == (5 ** 3) ** 2 else "no")

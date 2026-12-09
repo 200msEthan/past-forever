@@ -28,6 +28,8 @@ jobs:
       - run: node tests/mcp.js
       - run: python3 page/build.py && git diff --exit-code docs/index.html docs/sing.html
       - run: python3 tests/docs_keeper_test.py
+      - name: Rosetta Code solutions (each one's engine output must match its own plain-Python answer)
+        run: python3 rosetta/check.py && python3 tests/rosetta_score_check.py
   referee:
     runs-on: ubuntu-latest
     steps:

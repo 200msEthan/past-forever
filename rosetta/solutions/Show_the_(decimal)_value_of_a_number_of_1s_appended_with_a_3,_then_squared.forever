@@ -1,0 +1,18 @@
+# 3, 13, 113, 1113, ... squared: put one more 1 on the left each time.
+x = 3
+p = 1
+repeat 8:
+    show x × x
+    p = p × 10
+    x = x + p
+
+# Now put 1s on the left forever. The digits on the right never change again,
+# so the endless number is exact, and so is its square.
+x = 3
+p = 1
+forever:
+    p = p × 10
+    x = x + p
+show x
+show x × x
+why x

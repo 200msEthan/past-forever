@@ -1,0 +1,45 @@
+{
+  "_about": "Words that make a Rosetta task a good fit (plus) or a bad fit (minus) for each language. Matched as whole words, any case, in the task's title (counted 3 times) and intro. Shared by fetch.js and score.py.",
+  "Past Forever": {
+    "plus": {
+      "automorphic": 8, "steady": 6, "last digits": 8, "last digit": 6, "trailing digits": 6, "final digits": 6,
+      "10-adic": 10, "p-adic": 3, "adic": 4, "idempotent": 5, "modular exponentiation": 6, "modulo 10": 5,
+      "tetration": 6, "power tower": 7, "up-arrow": 5, "graham": 6, "repunit": 4, "repunits": 4,
+      "ends with": 4, "ends in": 4, "end with": 3, "rightmost": 4, "infinite": 2, "converge": 3, "fixed point": 3,
+      "digits": 1, "squares": 1, "square": 1, "powers": 1, "power": 1, "integer": 1, "integers": 1,
+      "palindrome": 1, "palindromic": 1, "reverse": 1
+    },
+    "minus": {
+      "string": 4, "strings": 4, "text": 3, "file": 4, "files": 4, "gui": 6, "window": 5, "graphics": 6, "image": 5,
+      "draw": 5, "display": 2, "sound": 4, "http": 6, "url": 5, "web": 4, "xml": 6, "json": 6, "date": 4,
+      "time": 2, "floating": 6, "float": 5, "decimal point": 3, "real": 2, "complex": 3, "matrix": 4, "array": 3,
+      "arrays": 3, "list": 3, "lists": 3, "sort": 4, "sorting": 4, "object": 4, "class": 3, "regular expression": 5,
+      "unicode": 4, "thread": 5, "concurrent": 5, "random": 3, "letters": 3, "words": 3, "character": 3,
+      "characters": 3, "prime base": 6, "binary": 3, "hexadecimal": 3, "base 2": 3, "base 16": 3,
+      "user input": 4, "keyboard": 5, "mouse": 6, "animation": 6, "plot": 5
+    }
+  },
+  "Trawl": {
+    "plus": {
+      "sequence": 3, "sequences": 3, "oeis": 5, "integer": 2, "integers": 2, "prime": 3, "primes": 3, "divisor": 3,
+      "divisors": 3, "digit": 2, "digits": 2, "perfect": 3, "abundant": 4, "deficient": 4, "amicable": 5,
+      "aliquot": 5, "collatz": 5, "hailstone": 5, "happy": 4, "kaprekar": 5, "palindrome": 2, "palindromic": 3,
+      "harshad": 5, "niven": 5, "narcissistic": 5, "armstrong": 5, "totient": 5, "mobius": 5, "möbius": 5,
+      "sieve": 3, "fibonacci": 3, "factorial": 3, "factors": 3, "factorization": 3, "gcd": 2, "partition": 3,
+      "partitions": 3, "queens": 6, "cycle": 3, "cycles": 3, "loop": 1, "iterate": 3, "iteration": 2,
+      "orbit": 4, "fixed point": 3, "first": 1, "smallest": 2, "search": 2, "find": 1, "count": 1,
+      "numbers": 1, "number": 1, "semiprime": 4, "twin": 2, "sum of": 1, "squarefree": 4, "square-free": 4,
+      "self-describing": 4, "look-and-say": 3, "juggler": 5, "ulam": 2, "brazilian": 4, "smith": 3,
+      "pell": 3, "lucas": 3, "catalan": 3, "stern": 3, "recaman": 5, "recamán": 5, "van eck": 5,
+      "achilles": 4, "powerful": 3, "pernicious": 4, "humble": 3, "hamming": 3, "ludic": 4, "lucky": 3,
+      "emirp": 5, "cuban": 3, "giuga": 5, "magic constant": 2, "weird": 3, "zumkeller": 4, "erdős": 3, "erdos": 3
+    },
+    "minus": {
+      "string": 4, "strings": 4, "text": 3, "file": 4, "files": 4, "gui": 6, "window": 5, "graphics": 6, "image": 5,
+      "draw": 5, "sound": 4, "http": 6, "url": 5, "web": 4, "xml": 6, "json": 6, "date": 4, "floating": 6,
+      "float": 5, "real": 2, "complex": 3, "matrix": 3, "object": 4, "class": 3, "regular expression": 5,
+      "unicode": 4, "thread": 5, "concurrent": 5, "letters": 3, "words": 3, "character": 2, "characters": 2,
+      "keyboard": 5, "mouse": 6, "animation": 6, "plot": 5, "sort": 2, "socket": 6, "database": 6
+    }
+  }
+}

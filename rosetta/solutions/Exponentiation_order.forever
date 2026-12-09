@@ -1,0 +1,6 @@
+show 5 ^ 3 ^ 2
+show (5 ^ 3) ^ 2
+show 5 ^ (3 ^ 2)
+# Which one did the first line mean?
+show 5 ^ 3 ^ 2 = 5 ^ (3 ^ 2)
+show 5 ^ 3 ^ 2 = (5 ^ 3) ^ 2
