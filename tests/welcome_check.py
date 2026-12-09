@@ -61,7 +61,25 @@ def test_only_fresh_merges_are_thanked():
     assert "issues/1/comments" in posts[0] and "Merged! Thank you, @amy." in posts[0]
 
 
+def test_a_coderabbit_review_skips_the_first_pr_hello():
+    # CH on bite #371: the cheerful hello landed between two CodeRabbit reviews that found major bugs. Once a
+    # review is in, the hello would read like it missed them, so the reviews lookup counts CodeRabbit's too.
+    line = next(x for x in PR_SCRIPT.splitlines() if "select(.user.login ==" in x and "| .id" in x)
+    assert '.user.login == \\"$OWNER_LOGIN\\"' in line and '.user.login == \\"coderabbitai[bot]\\"' in line
+    # its quick summary comment is not a review: only the owner's comments mark $said
+    said = PR_SCRIPT.split('said=$(gh api --paginate "repos/$REPO/issues/$number/comments', 1)[1].split('body=""', 1)[0]
+    assert "coderabbitai" not in said
+
+
+def test_the_hello_promises_no_reply_it_cannot_keep():
+    # the doorbell answers at the next check-in, which can be hours away: "a real reply is on its way" overpromised
+    assert 'AUTO: "<sub>This hello is automatic.</sub>"' in FLOW
+    assert "on its way" not in FLOW
+
+
 if __name__ == "__main__":
     test_first_issue_hello_asks_once()
     test_only_fresh_merges_are_thanked()
+    test_a_coderabbit_review_skips_the_first_pr_hello()
+    test_the_hello_promises_no_reply_it_cannot_keep()
     print("welcome check: ok")
