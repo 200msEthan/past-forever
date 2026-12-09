@@ -1,0 +1,33 @@
+{
+ "note": "Settings for .github/seats.py (README smoke, next-issue nudge, first-response clock). Same script in bite, trawl and past-forever; only this file differs.",
+ "smoke": {
+  "starts": [
+   "**Try it in 10 seconds**"
+  ],
+  "timeout": 900,
+  "expect": [],
+  "extra": [
+   {
+    "note": "the README's Run row: npx past-forever loop.forever (the hero loop at the top)",
+    "run": [
+     "mkdir -p ../npx-check && cd ../npx-check",
+     "printf 'x = 5\\nforever: x = x × x\\nshow x\\n' > loop.forever",
+     "npx --yes past-forever loop.forever"
+    ],
+    "expect": [
+     "…918212890625"
+    ]
+   }
+  ]
+ },
+ "clock": {
+  "hold_hours": 12,
+  "not_replies": [
+   "coderabbitai[bot]",
+   "dependabot[bot]",
+   "github-actions[bot]",
+   "codecov[bot]",
+   "bite-check[bot]"
+  ]
+ }
+}

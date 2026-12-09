@@ -154,7 +154,7 @@ steps and the list so far.
   proved, proved twice (a separate checker re-proves it), tested or conjectured. The [grammar](grammar.ebnf) is formal
   EBNF, and the 43 [conformance programs](CONFORMANCE.md) are checked byte for byte on every pull request.
 - **Installs like any language.** `npx past-forever` from [npm](https://www.npmjs.com/package/past-forever), published
-  straight from GitHub Actions with a signed provenance record and no token anywhere. Programs are `.forever` files.
+  straight from GitHub Actions with a signed provenance record and no token anywhere ([check a download yourself](SECURITY.md#check-a-release)). Programs are `.forever` files.
 - **Editor colors.** Install **Past Forever** from the
   [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=connabyss.past-forever) or
   [Open VSX](https://open-vsx.org/extension/connabyss/past-forever) (VSCodium, Cursor and others). A test fails if the

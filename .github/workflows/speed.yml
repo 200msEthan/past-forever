@@ -1,0 +1,86 @@
+name: speed
+
+# Speed keeper. On every pull request that touches the engine: times forever.js on every example program against
+# main's forever.js on the same runner, three rounds taken in turns, and fails if it got more than 10% slower. On every
+# merge to main: adds one point to the public chart (connabyss.github.io/speed/, data on the `speed` branch). Every
+# program must give the same answers every time or the run fails. Plain Node, no AI.
+on:
+  pull_request:
+    paths: ["forever.js", "examples/**", "bench/**", ".github/workflows/speed.yml"]
+  push:
+    branches: [main]
+    paths: ["forever.js", "examples/**", "bench/**", ".github/workflows/speed.yml"]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: speed-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  pull-request:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .main
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "20"
+          package-manager-cache: false
+      - name: This pull request's engine vs main's, same machine
+        run: node bench/speed.js --base .main
+
+  chart:
+    if: github.event_name != 'pull_request' && github.repository == 'connabyss/past-forever'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write  # one commit to the `speed` branch (the chart's data), never to main
+    concurrency:
+      group: speed-chart
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "20"
+          package-manager-cache: false
+      - name: Time the engine on every example
+        run: node bench/speed.js > "$RUNNER_TEMP/point.json"
+      - name: Add the point to the chart's data (speed branch)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cat "$RUNNER_TEMP/point.json"
+          mkdir -p "$RUNNER_TEMP/s" && cd "$RUNNER_TEMP/s"
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          url="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          if git fetch -q --depth 1 "$url" speed; then git checkout -q FETCH_HEAD; else git checkout -q --orphan speed; fi
+          python3 - "$RUNNER_TEMP/point.json" <<'PY'
+          import json, sys, pathlib
+          p = pathlib.Path("speed.json")
+          data = json.loads(p.read_text()) if p.exists() else {"note": "One point per merge to main, from .github/workflows/speed.yml (bench/speed.js). Seconds are medians of 3 runs on a GitHub runner.", "points": []}
+          data["points"].append(json.load(open(sys.argv[1])))
+          data["points"] = data["points"][-500:]
+          p.write_text(json.dumps(data, indent=1) + "\n")
+          PY
+          git add speed.json
+          git commit -q -m "speed: ${GITHUB_SHA::7}"
+          git push -q "$url" HEAD:refs/heads/speed

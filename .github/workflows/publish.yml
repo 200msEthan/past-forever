@@ -15,7 +15,7 @@ on:
         description: "Release tag to publish, like v0.2.0"
         required: true
 
-# Read-only by default; only the publish job gets the one extra right npm needs (id-token).
+# Read-only by default; only the publish job gets the rights npm needs (id-token) and the build provenance needs.
 permissions:
   contents: read
 
@@ -32,7 +32,9 @@ jobs:
       name: npm
       url: https://www.npmjs.com/package/past-forever
     permissions:
-      id-token: write  # npm checks this run comes from connabyss/past-forever's publish.yml (and signs provenance)
+      id-token: write           # npm checks this run comes from connabyss/past-forever's publish.yml (and signs provenance)
+      attestations: write       # GitHub's own build provenance for the exact tarball, so `gh attestation verify` works
+      artifact-metadata: write  # the artifact storage record the attest action makes
     env:
       TAG: ${{ inputs.tag || github.event.release.tag_name }}
     steps:
@@ -87,6 +89,21 @@ jobs:
           npm pack
           mkdir /tmp/smoke && tar -xzf past-forever-*.tgz -C /tmp/smoke
           cd /tmp/smoke/package && node cli.js examples/own_square.txt | grep -q "proved"
+      # The signed note names this run's commit (GITHUB_SHA). A hand-started run on main after main moved past the
+      # tag would name the wrong commit, so it skips the note (with a warning) instead of signing a wrong one.
+      - name: Check this run's commit is the tag's commit
+        id: same
+        run: |
+          if [ "$(git -C . rev-parse HEAD)" = "$GITHUB_SHA" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::$TAG is not this run's commit, so no build provenance is signed for it"; fi
+      # Build provenance: a signed note saying this exact tarball was built by this workflow from this tag's commit.
+      # npm packs reproducibly (fixed file times), so the copy npm publishes below has the same bytes. Check a
+      # download: npm pack past-forever@<version>, then
+      # gh attestation verify past-forever-<version>.tgz --repo connabyss/past-forever --signer-workflow connabyss/past-forever/.github/workflows/publish.yml
+      - if: steps.seen.outputs.skip != 'true' && steps.same.outputs.ok == 'true'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
+        with:
+          subject-path: past-forever-*.tgz
       - name: Publish (trusted publishing needs npm 11.5.1 or later)
         if: steps.seen.outputs.skip != 'true'
         run: |

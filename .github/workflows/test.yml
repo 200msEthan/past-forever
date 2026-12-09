@@ -26,6 +26,7 @@ jobs:
         run: node tests/conformance.js
       - run: node tests/siege.js
       - run: node tests/mcp.js
+      - run: node tests/speed_check.js
       - run: python3 page/build.py && git diff --exit-code docs/index.html docs/sing.html
       - run: python3 tests/docs_keeper_test.py
       - name: Rosetta Code solutions (each one's engine output must match its own plain-Python answer)
@@ -55,6 +56,8 @@ jobs:
         run: python3 tests/welcome_check.py
       - name: the Findability check judges first-screen boxes right, and its payoffs lead the README (no browser)
         run: python3 tests/findability_check.py
+      - name: the org chart robots (README smoke, next-issue nudge, first-response clock) on made-up data (no network)
+        run: python3 tests/seats_check.py
   second-opinion:
     runs-on: ubuntu-latest
     steps:

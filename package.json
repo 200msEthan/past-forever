@@ -39,7 +39,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node tests/run.js && node tests/sign.js && node tests/siege.js && node tests/mcp.js",
+    "test": "node tests/run.js && node tests/sign.js && node tests/siege.js && node tests/mcp.js && node tests/speed_check.js",
     "build": "python3 page/build.py"
   },
   "license": "MIT",
