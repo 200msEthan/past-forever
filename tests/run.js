@@ -190,6 +190,12 @@ is(out('x = 3\nforever: x = 12 ^ x\nshow 30 digits of x'), '…35913584858493171
 is(out('x = 0\nforever: x = 10 ^ x\nshow x'), '…000000000000', 'tower of 10s settles on 0');
 is(out('x = 0\nforever: x = 2 ^ x\nshow 2 ^ (x + 1)').startsWith('stopped: a power with an endless'), true, 'a 2 on the bottom still needs a top known to be huge');
 is(out('x = -3\nforever: x = 2 ^ x\nshow x').startsWith('stopped'), true, 'a tower of 2s from a minus number is refused');
+// towers with a fixed number added (the census, 12-09): the same lock-one-more rule, digits checked against a hand
+// computation in Python (lambda walked down from 10^12) and siege/check.py's Carmichael proof
+is(out('x = 0\nforever: x = 2 ^ x + 3\nshow 30 digits of x'), '…213239954784512519836425781251', 'a tower of 2s plus 3 settles');
+is(out('x = 0\nforever: x = 6 ^ x + 5\nshow x'), '…734657581061', 'a tower of 6s plus 5 settles');
+is(out('x = 0\nforever: x = 10 ^ x + 0\nshow x'), '…000000000000', 'a tower of 10s plus 0 settles on 0');
+is(out('x = 5\nforever: x = 2 ^ x - 3\nshow x'), "can't see the end", 'a minus can shrink the top, so no tower rule');
 // two Opus agents (2026-11-18): c = 5^45 − 2 is calm for 46 digits, so the hunt shows ring of 2 though it goes wild
 // at digit 47. The label stays (it is what the hunt saw), but its why must not call it a proof.
 { const h = F.text('hunt c from 0 to 9:\n    x = 0\n    forever: x = x × x + c\n    show x', { why: true });
@@ -443,6 +449,31 @@ is(out('count a = forever\ncount k = 0\nx = 0\nforever:\n  x = x + 1\n  if x end
 is(out('x = 2\nforever: x = x ^ x\nshow x'), 'never settles', 'x ^ x from 2 never settles');
 has(F.text('x = 2\nforever: x = x ^ x\nwhy x'), 'the last 3 digits of x go round 256, 656, 056, 456, 856 every 5 steps', 'x ^ x from 2: the 3-digit ring');
 has(F.text('x = 3\nforever: x = x ^ x\nwhy x'), 'go round 03, 27 every 2 steps', 'x ^ x from 3: the 2-digit ring');
+// x ^ x with a fixed number added (the census, 12-09; Siege issue #128 found x = x ^ x + 13 from 2)
+is(out('x = 2\nforever: x = x ^ x + 13\nshow x'), 'never settles', 'x ^ x + 13 from 2 never settles');
+has(F.text('x = 2\nforever: x = x ^ x + 13\nwhy x'), 'every 6 steps', 'x ^ x + 13: the 2-digit ring of 6');
+is(out('x = 1\nforever: x = x ^ x + 1\nshow x'), 'never settles', 'x ^ x + 1 from 1 grows, then never settles');
+is(out('x = 1\nforever: x = x ^ x + 0\nshow x'), '1', 'x ^ x from 1 stays 1');
+// fractions of the loop's own number (the census, 12-09)
+is(out('x = 1\nforever: x = 1 / (x + 2)\nshow x'), 'never settles', '1 / (x + 2) never settles');
+has(F.text('x = 1\nforever: x = 1 / (x + 2)\nwhy x'), 'every 3 steps', '1 / (x + 2): the last digit goes round 3 values');
+// the root of x × x = x + 10 that ends in 1, by Hensel's lemma in Python: …368379351911
+is(out('x = 1\nforever: x = 10 / x + 1\nshow x'), '…368379351911', '10 / x + 1 settles, one more digit each step');
+is(out('x = 3\nforever: x = 1 + 20 / x\nshow 40 digits of x'), '…8064981036959579796530306339263916015621', '1 + 20 / x settles too');
+is(out('x = 1\nforever: x = 1 / (x + 1)\nshow x').startsWith('stopped'), true, 'dividing by 2 still stops');
+// growing loops with the loop's own number in a power's top (the census, 12-09); siege/check.py proves the same rings
+is(out('x = 2\nforever: x = 2 ^ x + x\nshow x'), 'never settles', '2 ^ x + x never settles');
+has(F.text('x = 2\nforever: x = 2 ^ x + x\nwhy x'), 'every 25 steps', '2 ^ x + x: the 2-digit ring of 25');
+is(out('x = 0\nforever: x = 2 ^ x + 1 + 2\nshow x'), '…836425781251', 'a tower with its fixed part split up (2 ^ x + 1 + 2) is the same tower');
+is(out('x = 0\nforever: x = 2 ^ x + (1 / 3 + 8 / 3)\nshow x'), '…836425781251', 'a fixed part in thirds that adds up to 3 is still the tower 2 ^ x + 3');
+is(out('x = 2\nforever: x = x ^ x + 6 + 7\nshow x'), 'never settles', 'x ^ x with its fixed part split up (+ 6 + 7) is the same loop');
+has(F.text('x = 2\nforever: x = x ^ x + 6 + 7\nwhy x'), 'the last k digits of x ^ x + 13 depend only on', 'x ^ x + 6 + 7: the x ^ x rule reads the split fixed part as 13');
+is(out('x = 20\nforever: x = 2 ^ x + x\nshow x'), 'never settles', '2 ^ x + x from 20: the first step is past the cap but still proves growth');
+is(out('x = 2\nforever: x = x ^ (x + 1) + 4\nshow x'), 'never settles', 'x ^ (x + 1) + 4 never settles');
+is(out('x = 1\nforever: x = 2 ^ x × x + 3\nshow x'), 'never settles', '2 ^ x × x + 3 never settles');
+is(out('x = 2\nforever: x = 0 ^ x + x\nshow x'), '2', 'a 0 at the bottom: no growth rule, the plain watch sees it stand still');
+// x = (x + 1) ^ x + 9 settles at every depth looked at (300 digits by hand), but no rule here proves the rest
+is(out('x = 2\nforever: x = (x + 1) ^ x + 9\nshow x'), "can't see the end", 'every depth standing still is not a proof');
 has(F.text('x = 7\nforever: x = x ^ x\nwhy x'), 'take 2, 2, 2, 10, 50, 250', 'x ^ x from 7 is a liar: calm for 4 digits, then wild');
 is(out('x = 10\nforever: x = x ^ x\nshow x'), '0', 'x ^ x from 10 settles on exactly 0 (it used to say can\'t see the end; found by certify.py)');
 is(out('x = 30\nforever: x = x ^ x\nshow x = 0'), 'yes', 'x ^ x from 30 is 0');

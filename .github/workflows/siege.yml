@@ -32,6 +32,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+      issues: read  # the open Siege issues, so the house doesn't ask about a kind of loop one already shows
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -68,7 +69,12 @@ jobs:
           echo "$NUMBER" > "$RUNNER_TEMP/data/out/issue.txt"
       - name: The house attacks
         if: github.event_name != 'issues'
-        run: node siege/house.js "$RUNNER_TEMP/data" 12 "$(date -u +%Y%m%d)"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          (set -o pipefail; gh api --paginate --slurp "repos/$REPO/issues?labels=siege&state=open&per_page=100" | jq '[.[][] | {number, body}]' > "$RUNNER_TEMP/issues.json") || echo '[]' > "$RUNNER_TEMP/issues.json"
+          node siege/house.js "$RUNNER_TEMP/data" 12 "$(date -u +%Y%m%d)" "$RUNNER_TEMP/issues.json"
       - name: Repaint the board and the cards
         run: node siege/board.js "$RUNNER_TEMP/data" "$RUNNER_TEMP/sign.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2

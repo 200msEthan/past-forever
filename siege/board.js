@@ -32,7 +32,8 @@ function grid(w, h, step) {
 }
 
 // The black sun: a dark disc with a ring of rays. One ray in five is magenta; the count sits in the middle.
-function sun(cx, cy, r, days) {
+// label (optional) replaces the day count with any two lines, for the census: { top, big, color }
+function sun(cx, cy, r, days, label) {
   let rays = "";
   for (let k = 0; k < 60; k++) {
     const t = (k / 60) * 2 * Math.PI, len = 14 + (k % 3) * 9;
@@ -42,10 +43,11 @@ function sun(cx, cy, r, days) {
   }
   let halo = "";
   for (let i = 1; i <= 6; i++) halo += `<circle cx="${cx}" cy="${cy}" r="${r + 40 + i * 14}" fill="none" stroke="${C.mint}" stroke-opacity="${(0.12 - i * 0.017).toFixed(3)}"/>`;
-  const big = days === null ? "never" : `${days} day${days === 1 ? "" : "s"}`;
+  const big = label ? label.big : days === null ? "never" : `${days} day${days === 1 ? "" : "s"}`;
+  const top = label ? label.top : days === null ? "BROKEN" : "UNBROKEN";
   return halo + rays + `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#000" stroke="${C.mint}" stroke-width="3"/>` +
-    text(cx, cy - 14, days === null ? "BROKEN" : "UNBROKEN", 22, C.mint, 'text-anchor="middle" font-weight="bold"') +
-    text(cx, cy + 26, big, 34, C.white, 'text-anchor="middle" font-weight="bold"');
+    text(cx, cy - (label ? 38 : 14), top, 22, C.mint, 'text-anchor="middle" font-weight="bold"') +
+    text(cx, cy + (label ? 42 : 26), big, label && label.size || 34, label && label.color || C.white, 'text-anchor="middle" font-weight="bold"');
 }
 
 function summarize(attacks, sign) {
@@ -264,7 +266,7 @@ function paint(dir, sign) {
   return s;
 }
 
-module.exports = { summarize, board, card, paint, esc };
+module.exports = { summarize, board, card, paint, esc, cut, num, text, grid, sun, C, FONT };
 if (require.main === module) {
   const dir = process.argv[2];
   let sign = {};

@@ -84,6 +84,7 @@ function verdict(claim, py) {
   if (!sup) return { v: "unchecked", why: "The second checker can't read this program (its reason is below), so Past Forever's answer stands unchecked." };
   if (claim.kind === "cantsee") {
     if (py.says === "never" && py.proof) return { v: "see", why: "Past Forever can't see the end, but the second checker proves it never settles: " + py.detail + ". Showing the real answer to a loop it can't see is one of the Hall of Fame dares." };
+    if (py.says === "settles" && py.proof) return { v: "see", why: "Past Forever can't see the end, but the second checker proves it settles on …" + py.digits.slice(-12) + ": " + py.detail + ". Showing the real answer to a loop it can't see is one of the Hall of Fame dares." };
     return { v: "held", why: "Past Forever didn't claim anything it couldn't back up." };
   }
   if (claim.kind === "never") {

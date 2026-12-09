@@ -1,0 +1,39 @@
+name: Census crack
+description: Decide one of the census holdouts, a loop nothing here can decide yet. A person checks your answer.
+title: "Census: "
+labels: ["census"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The [census holdouts](https://github.com/connabyss/past-forever/blob/census/HOLDOUTS.md) are small loops where
+        Past Forever says "can't see the end" and the second checker can't prove an answer either. Show the real answer
+        and why. A person checks it; a crack that holds goes on the census with your name and in the
+        [Hall of Fame](https://github.com/connabyss/past-forever/blob/main/HALL_OF_FAME.md) under Finds.
+
+        Would rather teach the engine? Open a pull request that adds a rule to forever.js. The next count lists every
+        holdout it knocks out, with your commit.
+  - type: textarea
+    id: loop
+    attributes:
+      label: The loop
+      description: Press "crack it" on the holdouts page and this is filled in for you.
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: answer
+    attributes:
+      label: Your answer
+      options:
+        - It settles
+        - It never settles
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: Your reasoning, plain arithmetic is fine. If it settles, give the last digits it settles on. A program that checks it helps too.
+    validations:
+      required: true

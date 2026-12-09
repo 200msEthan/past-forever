@@ -16,7 +16,10 @@ How it checks: it runs the rule on the last K digits only (K = the digits shown 
   the last k digits of this one. So the moment the last k digits come back to a value they had before, they go round
   that same ring forever. If the ring holds two different values, the loop never settles (the ring lemma, the same
   textbook fact tests/certify.py uses).
-- SETTLES is only a check, not a proof: the shown digits didn't move for the last half of the run.
+- SETTLES is only a check, not a proof: the shown digits didn't move for the last half of the run. Two exceptions
+  are proofs: a tower x = a ^ x + c (whole a >= 2, c >= 0, whole start), by Carmichael's lambda (see tower_proof), and
+  x = c / x + d when 10 divides c and d and the start have no 2 or 5 in them: each step fixes one more digit
+  (see flip_proof).
 
 Pure steps: + − × are fine on the last digits alone. So is / by a number with no 2 or 5 in it. a ^ b is too, once b is
 at least K (or a has no 2 or 5 in it): then a ^ b's last K digits only depend on b's last K digits, because
@@ -274,11 +277,18 @@ def check(src):
                 "proof": True, "detail": "no loop: the number itself"}
     f = parse(rule, var)
     seq, pure = [x.res], [True]
-    for _ in range(STEPS):
+    tower = tower_form(f, x, mach)  # x = a ^ x + c: settling can be proved, see tower_proof
+    flip = flip_form(f)  # x = c / x + d: settling can be proved, see flip_proof
+    start_res = x.res
+    past = [whole_at_least(x, D)]  # x is a whole number of at least D, at each step
+    # a tower's proof needs about D steps past the point where x is big, so deep requests get the steps they need
+    steps = max(STEPS, carmichael_chain(D) + 50) if tower else STEPS
+    for _ in range(steps):
         mach.pure = True
         x = mach.ev(f, x)
         seq.append(x.res)
         pure.append(mach.pure)
+        past.append(whole_at_least(x, D))
         if time.time() - t0 > TIME_LIMIT:
             break
     n = len(seq)
@@ -302,6 +312,14 @@ def check(src):
             p = minimal_period([seq[t] % mk for t in range(ring[0], ring[0] + ring[1])])
             return {"says": "never", "proof": True,
                     "detail": ("the last digit goes" if k == 1 else "the last %d digits go" % k) + " round every %d steps, forever" % p}
+    if tower:
+        proof = tower_proof(seq, past, D)
+        if proof:
+            return proof
+    if flip:
+        proof = flip_proof(seq, pure, D, start_res, *flip)
+        if proof:
+            return proof
     # SETTLES: the shown digits stood still for the last half of the run
     mD = 10 ** D
     last = seq[-1] % mD
@@ -314,6 +332,94 @@ def check(src):
         return {"says": "settles", "digits": str(last).zfill(D), "exact": exact_text(x), "proof": False,
                 "detail": "the last %d digits stood still for the last %d of %d steps" % (D, still, n - 1)}
     return {"says": "unknown", "proof": False, "detail": "no ring found and the digits didn't stand still"}
+
+
+def tower_form(f, x, mach):
+    """True for x = a ^ x + c (or a ^ x, or c + a ^ x) with whole a >= 2 and c >= 0, from a whole start >= 0.
+    c may be written as any sum without the name in it, like 1 + 2. Then every step is bigger than the one before
+    (a ^ x >= x + 1), so x grows past any size."""
+    if x.exact is None or x.exact.denominator != 1 or x.exact < 0:
+        return False
+    c = 0
+    if f[0] == "+":
+        terms = []
+
+        def walk(t):  # a name-free group like (1 / 3 + 2 / 3) stays whole, so it adds up before the whole-number check
+            if t[0] == "+" and has_name(t):
+                walk(t[1])
+                walk(t[2])
+            else:
+                terms.append(t)
+        walk(f)
+        tops = [t for t in terms if has_name(t)]
+        if len(tops) != 1:
+            return False
+        for t in terms:
+            if t is not tops[0]:
+                v = mach.ev(t, None)
+                if v.exact is None or v.exact.denominator != 1:
+                    return False
+                c += v.exact
+        f = tops[0]
+    return f[0] == "^" and f[1][0] == "num" and f[1][1] >= 2 and f[2] == ("var",) and c >= 0
+
+
+def flip_form(f):
+    """(c, d) for x = c / x + d (or d + c / x) with whole c and d, else None."""
+    if f[0] != "+":
+        return None
+    a, b = f[1], f[2]
+    if a[0] == "num":
+        a, b = b, a
+    if b[0] == "num" and a[0] == "/" and a[1][0] == "num" and a[2] == ("var",):
+        return a[1][1], b[1]
+    return None
+
+
+def flip_proof(seq, pure, D, start, c, d):
+    """SETTLES as a proof, for x = c / x + d when 10 divides c, d has no 2 or 5 in it, and the start has none either.
+    Then c / x is a multiple of 10, so every step ends in d's last digit and has no 2 or 5 in it, and two steps in a row
+    differ by (c / x) - (c / y) = c (y - x) / (x y): c's factor of 10 is gained again each step. So step n and step n+1
+    agree on at least their last n digits, and from step D on the last D digits never change."""
+    if c % 10 or not unit(d) or not unit(start) or not all(pure):
+        return None
+    mD = 10 ** D
+    if D >= len(seq) or any(seq[t] % mD != seq[D] % mD for t in range(D, len(seq))):
+        return None
+    return {"says": "settles", "digits": str(seq[D] % mD).zfill(D), "exact": None, "proof": True,
+            "detail": "%d / x shrinks the gap between two steps tenfold each time (10 divides %d, and no step has a 2 or 5 in it), "
+                      "so from step %d on the last %d digits never change" % (c, c, D, D)}
+
+
+def carmichael_chain(D):
+    """How many times lambda (Carmichael's function) takes 10^D down to 1. Every number on the way is 2^i 5^j:
+    lambda(2^i) = 2^(i-2) from i = 3 (1 for i = 1, 2 for i = 2), lambda(5^j) = 4 * 5^(j-1), lambda of a product = the lcm."""
+    i, j, n = D, D, 0
+    while i or j:
+        two = 0 if i <= 1 else 1 if i == 2 else i - 2
+        i, j, n = max(two, 2 if j else 0), max(j - 1, 0), n + 1
+    return n
+
+
+def tower_proof(seq, past, D):
+    """SETTLES as a proof, for x = a ^ x + c. Once the power's top x is at least D (bigger than any 2 or 5 count in
+    m = 10^D or the numbers below), a ^ x's remainder by m only depends on x's remainder by lambda(m). So the last D
+    digits of step n+1 depend on x's remainder by lambda(10^D) at step n, that on the remainder by lambda(lambda(10^D))
+    at step n-1, and so on down to lambda(...) = 1, which every step shares. After that many steps the last D digits
+    can't change again. The digits we computed are exact (only the last digits are used, and that is enough for ^ once
+    the top is big), so we read the settled digits straight off."""
+    s0 = next((i for i, p in enumerate(past) if p), None)
+    if s0 is None:
+        return None
+    L = carmichael_chain(D)
+    settle = s0 + L + 1
+    mD = 10 ** D
+    if settle >= len(seq) or any(seq[t] % mD != seq[settle] % mD for t in range(settle, len(seq))):
+        return None
+    return {"says": "settles", "digits": str(seq[settle] % mD).zfill(D), "exact": None, "proof": True,
+            "detail": "a tower: x grows forever, and once it is past %d, the last %d digits are fixed after %d more steps "
+                      "(Carmichael's lambda takes 10^%d down to 1 in %d steps), so from step %d on they never change"
+                      % (D, D, L + 1, D, L, settle)}
 
 
 def power_of_name(t):

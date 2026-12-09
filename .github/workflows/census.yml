@@ -1,0 +1,108 @@
+name: census
+# The Past Forever Census: every small loop of the shapes in census/families.js, run through Past Forever and through
+# siege/check.py (plain Python, no engine code). The loops neither can decide are the holdouts. It counts again every
+# week and whenever the engine or the checker changes on main, so a new rule in forever.js shows up as knockouts with
+# its commit. The judge job runs the code and can only read; the publish job runs none of it and does the writing.
+# Everything lives alone on the `census` branch (one commit, replaced each time), so main's history stays clean.
+# When the second checker sees further than the engine on a kind of loop no open Siege issue covers, it opens one.
+# No AI and no API key anywhere.
+on:
+  push:
+    branches: [main]
+    paths: [forever.js, siege/check.py, siege/attack.js, "census/**", .github/workflows/census.yml]
+  schedule:
+    - cron: "17 6 * * 0"  # Sundays 06:17 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: census
+  cancel-in-progress: false
+
+jobs:
+  count:
+    if: github.repository == 'connabyss/past-forever'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: read  # the open Siege issues, so a kind of loop already asked about isn't asked twice
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with: { node-version: 20 }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with: { python-version: "3.12" }
+      - name: Fetch the last count and the open Siege issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/data/out"
+          # A missing census branch means a first count. Any other failure stops the run, so a bad read can never
+          # publish a count with its knockout history lost.
+          rc=0; git ls-remote --exit-code origin refs/heads/census > "$RUNNER_TEMP/tip" || rc=$?
+          if [ "$rc" = 0 ]; then
+            git fetch -q --depth 1 origin census
+            git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/data"
+            cut -f1 "$RUNNER_TEMP/tip" > "$RUNNER_TEMP/data/out/base.txt"
+          elif [ "$rc" = 2 ]; then
+            : > "$RUNNER_TEMP/data/out/base.txt"
+          else
+            echo "::error::Couldn't read the census branch"; exit 1
+          fi
+          set -o pipefail   # a failed fetch must stop the count, not leave jq an empty list
+          gh api --paginate --slurp "repos/$REPO/issues?labels=siege&state=open&per_page=100" | jq '[.[][] | {number, body}]' > "$RUNNER_TEMP/issues.json"
+      - name: Count
+        shell: bash   # runs with -eo pipefail, so a failed count fails the step even through tee
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT: ${{ github.sha }}
+        run: node census/census.js "$RUNNER_TEMP/data" "$RUNNER_TEMP/issues.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: census
+          path: ${{ runner.temp }}/data
+          include-hidden-files: false
+
+  publish:
+    needs: count
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write  # the census branch (never main)
+      issues: write    # one Siege issue when the checker sees further on a new kind of loop
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: census
+          path: ${{ runner.temp }}/data
+      - name: Open one Siege issue for new kinds of loop
+        # before the push: if the push then fails, the next count finds this issue open and doesn't ask again
+        run: |
+          out="$RUNNER_TEMP/data/out"
+          [ -f "$out/census_issue.md" ] || exit 0
+          gh api "repos/$REPO/labels" -f name=siege -f color=96ffc8 > /dev/null 2>&1 || true
+          gh api "repos/$REPO/labels" -f name="siege: needs a look" -f color=ff3caa > /dev/null 2>&1 || true
+          gh api "repos/$REPO/issues" -f title="Siege: the census found something to look at" -F body=@"$out/census_issue.md" \
+            -f "labels[]=siege" -f "labels[]=siege: needs a look" > /dev/null
+      - name: Put the count on the census branch
+        run: |
+          cd "$RUNNER_TEMP"
+          mkdir -p data/out  # an artifact drops an empty folder
+          mv data/out out
+          git init -q pub && cd pub
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          git checkout -q --orphan census
+          cp -r ../data/. .
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898828+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "census: $(jq -c .counts census.json)"
+          # replace the branch only if it is still the commit the count read (empty: it didn't exist yet)
+          git push -q --force-with-lease="census:$(cat ../out/base.txt)" origin census

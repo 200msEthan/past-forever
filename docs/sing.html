@@ -977,6 +977,10 @@ function runForever(m, loop) {
   if (bigTowerLoop(m, body, pure, start)) return;
   // ── B3b. x = x ^ x from a whole number of 2 or more
   if (selfPowerLoop(m, body, pure, start)) return;
+  // ── B3c. x = 1 / (x + 2), x = 10 / x + 1 and other fractions of the loop's own number
+  if (fractionLoop(m, body, pure, start)) return;
+  // ── B3d. x = 2 ^ x + x, x = (x + 1) ^ x and other growing loops with the loop's own number in a power's top
+  if (growingPowerLoop(m, body, pure, start)) return;
   // ── B4. loops that branch on their own last digits (if … is even / ends in …, else …)
   if (branchLoop(m, loop, pure, start)) return;
   // ── C. give up honestly
@@ -1149,6 +1153,24 @@ function branchLoop(m, loop, pure, start) {
   return true;
 }
 
+// a sum with one power in it and fixed numbers around it, in any order or bracketing (2 ^ x + 1 + 2, 3 + 2 ^ x):
+// the power and the whole number C ≥ 0 the rest adds up to, or null
+function towerAddend(e) {
+  const terms = [], walk = (y) => { if (y.t === 'bin' && y.op === '+' && readsIn(y, new Set()).size) { walk(y.a); walk(y.b); } else terms.push(y); };
+  walk(e);
+  const pows = terms.filter((y) => y.t === 'bin' && y.op === '^' && readsIn(y, new Set()).size);
+  if (pows.length !== 1) return null;
+  let C = 0n;
+  for (const y of terms) {
+    if (y === pows[0]) continue;
+    if (readsIn(y, new Set()).size) return null;
+    let c; try { c = new Machine().ev(y); } catch (err) { return null; }
+    if (c.k !== 'num' || !qint(c.q)) return null;
+    C += c.q.n;
+  }
+  return C < 0n ? null : { pw: pows[0], C };
+}
+
 // ── B3. towers whose bottom has a 2 or 5 in it ──
 // x = B ^ x with B an ordinary whole number of 2 or more (2, 5, 6, 10 …), from an ordinary whole number of 0 or more.
 // Then every step is an ordinary whole number, and the numbers grow: B ^ x is bigger than x.  Once x is bigger than
@@ -1160,8 +1182,16 @@ function branchLoop(m, loop, pure, start) {
 function bigTowerLoop(m, body, pure, start) {
   const sets = body.filter((s) => s.t === 'set' && !pure.has(s.name));
   if (sets.length !== 1 || body.some((s) => s.t !== 'set')) return false;
-  const v = sets[0].name, e = sets[0].e;
+  const v = sets[0].name;
+  let e = sets[0].e;
   if (body.some((s) => s.t === 'set' && s.name !== v && !pure.has(s.name))) return false;
+  // x = B ^ x, or with a fixed whole number C ≥ 0 added: x = B ^ x + C (the census, 12-09: x = 2 ^ x + 3 from 0)
+  let C = 0n;
+  if (e.t === 'bin' && e.op === '+') {
+    const pc = towerAddend(e);
+    if (!pc) return false;
+    e = pc.pw; C = pc.C;
+  }
   if (!(e.t === 'bin' && e.op === '^' && e.b.t === 'var' && e.b.name === v)) return false;
   if (readsIn(e.a, new Set()).size) return false;
   let b; try { b = new Machine().ev(e.a); } catch (err) { return false; }
@@ -1170,11 +1200,11 @@ function bigTowerLoop(m, body, pure, start) {
   if (x0v && !(x0v.k === 'num' && qint(x0v.q) && x0v.q.n >= 0n)) return false;
   // run the real numbers while they are small, until the next one, B ^ x, is at least 10^5; every later one is far bigger
   let x = x0v ? x0v.q.n : 0n, n = 0;
-  while (lg(B) * Number(x) < 5) { x = B ** x; n++; if (n > 50) return false; }
+  while (lg(B) * Number(x) < 5) { x = B ** x + C; n++; if (n > 50) return false; }
   // from step n + 1 on every top is at least 10^5, more than any number of digits asked for
   const first = n + 1, M2 = 100n;
-  const f = (r, K) => { const M = pow10(K); return powmod(B, r + M, M); };   // valid while the true top is ≥ K
-  let r2 = powmod(B, x, M2), s2 = first;
+  const f = (r, K) => { const M = pow10(K); return mod(powmod(B, r + M, M) + C, M); };   // valid while the true top is ≥ K
+  let r2 = mod(powmod(B, x, M2) + C, M2), s2 = first;
   const seen = new Map();
   while (!seen.has(r2)) { seen.set(r2, s2); r2 = f(r2, 2); s2++; }
   const period = s2 - seen.get(r2);
@@ -1185,13 +1215,14 @@ function bigTowerLoop(m, body, pure, start) {
   const digits = (N) => {
     if (N > 50000) throw new LangError('I can only work out the last 50000 digits of ' + v);
     const K = Math.max(N, 2), M = pow10(K);
-    let r = powmod(B, x, M);
-    for (let i = 0; i < K + 5; i++) r = f(r, K);
+    let r = mod(powmod(B, x, M) + C, M);
+    for (let i = 0; i < K + 5 + (settledAt - first); i++) r = f(r, K);
     if (f(r, K) !== r) throw new LangError('internal: tower did not settle');
     return mod(r, pow10(N));
   };
-  const why = 'every step is a whole number, and they grow (' + B + ' ^ x is bigger than x). The last 2 digits of ' + v + ' stop changing after step ' + settledAt + '. After that, every step locks in one more digit for good: when two tops are bigger than k + 1 and share their last k digits, ' + B + ' ^ those tops share k + 1. So ' + v + ' settles, and after forever ' + v + ' = ' + B + ' ^ ' + v;
-  const val = endGeneric(digits, why); val.selfPow = B; val.hugeTop = true;
+  const plus = C ? ' + ' + C : '';
+  const why = 'every step is a whole number, and they grow (' + B + ' ^ x' + plus + ' is bigger than x). The last 2 digits of ' + v + ' stop changing after step ' + settledAt + '. After that, every step locks in one more digit for good: when two tops are bigger than k + 1 and share their last k digits, ' + B + ' ^ those tops share k + 1' + (C ? ' (adding ' + C + ' to both keeps that)' : '') + '. So ' + v + ' settles, and after forever ' + v + ' = ' + B + ' ^ ' + v + plus;
+  const val = endGeneric(digits, why); if (!C) val.selfPow = B; val.hugeTop = true;
   return finish(val);
 }
 
@@ -1204,11 +1235,20 @@ function bigTowerLoop(m, body, pure, start) {
 function selfPowerLoop(m, body, pure, start) {
   const sets = body.filter((st) => st.t === 'set' && !pure.has(st.name));
   if (sets.length !== 1 || body.some((st) => st.t !== 'set')) return false;
-  const v = sets[0].name, e = sets[0].e;
+  const v = sets[0].name;
+  let e = sets[0].e;
+  // x = x ^ x, or with a fixed whole number C ≥ 0 added (the census, 12-09: x = x ^ x + 13 from 2)
+  let C = 0n;
+  if (e.t === 'bin' && e.op === '+') {
+    const pc = towerAddend(e);
+    if (!pc) return false;
+    e = pc.pw; C = pc.C;
+  }
   if (!(e.t === 'bin' && e.op === '^' && e.a.t === 'var' && e.a.name === v && e.b.t === 'var' && e.b.name === v)) return false;
   const x0v = start.get(v);
-  if (!x0v || !(x0v.k === 'num' && qint(x0v.q) && x0v.q.n >= 2n)) return false;
-  if (x0v.q.n % 10n === 0n) {
+  // from 2 or more it grows; from 1 it grows only if something is added (1 ^ 1 + C = 1 + C)
+  if (!x0v || !(x0v.k === 'num' && qint(x0v.q) && (x0v.q.n >= 2n || (x0v.q.n === 1n && C >= 1n)))) return false;
+  if (x0v.q.n % 10n === 0n && C === 0n) {
     // x ends in 0, so x ^ x ends in at least x zeros, and x only grows: the last k digits are all 0 once x ≥ k
     m.env = new Map(start);
     m.env.set(v, num(Q0, v + ' ends in 0, so ' + v + ' ^ ' + v + ' ends in at least ' + v + ' zeros, and ' + v + ' grows every step. So every digit turns to 0 and stays 0: after forever ' + v + ' = 0 exactly'));
@@ -1217,14 +1257,14 @@ function selfPowerLoop(m, body, pure, start) {
   }
   // run the real numbers until x is at least 100 (bigger than any digit count looked at below)
   let x = x0v.q.n, n = 0;
-  while (x < 100n) { x = x ** x; n++; }
+  while (x < 100n) { x = x ** x + C; n++; }
   const deep = 14, pers = [];
   let found = null;
   for (let k = 2; k <= deep; k++) {
     const M = pow10(k), seen = new Map(), vals = [];
     let r = mod(x, M), step = n;
     let cut = false;
-    while (!seen.has(r)) { seen.set(r, step); vals.push(r); r = powmod(r, r + M, M); step++; if (step - n > 20000) { cut = true; break; } }
+    while (!seen.has(r)) { seen.set(r, step); vals.push(r); r = mod(powmod(r, r + M, M) + C, M); step++; if (step - n > 20000) { cut = true; break; } }
     if (cut) break;
     const first = seen.get(r), period = step - first;
     pers.push(period);
@@ -1236,7 +1276,186 @@ function selfPowerLoop(m, body, pure, start) {
   if (!found) return false;
   m.env = new Map(start);
   const deeper = ' Looking deeper, the last 2, 3, 4… digits take ' + pers.join(', ') + ' steps to come round';
-  m.env.set(v, restless('every step is a whole number and they grow, so from step ' + n + ' on x is bigger than any digit count I look at, and then the last k digits of x ^ x depend only on the last k digits of x. From step ' + found.first + ' the last ' + found.k + ' digits of ' + v + ' go round ' + found.list + ' every ' + plural(found.period, 'step') + ' and never stop.' + deeper));
+  m.env.set(v, restless('every step is a whole number and they grow, so from step ' + n + ' on x is bigger than any digit count I look at, and then the last k digits of x ^ x' + (C ? ' + ' + C : '') + ' depend only on the last k digits of x. From step ' + found.first + ' the last ' + found.k + ' digits of ' + v + ' go round ' + found.list + ' every ' + plural(found.period, 'step') + ' and never stop.' + deeper));
+  settlePureCounts(m, body, pure, start);
+  return true;
+}
+
+// ── B3c. fractions of the loop's own number ──
+// One name v, remade by + − × and / of v and fixed numbers (the census, 12-09: x = 1 / (x + 2), x = 10 / x + 1).
+// While every number it divides by has no 2 or 5 in it, the last k digits of v after a step depend only on its last k
+// digits before it: a fraction's last digits come from the last digits of its top and bottom. And whether a bottom has
+// a 2 or 5 in it only depends on its last digit. So the loop runs on remainders, and
+//  - a ring of more than one value in the last k digits means it never settles (the ring lemma), and
+//  - if two numbers that share their last k digits always come out sharing k + g, for some g ≥ 1 (c / x with c ending
+//    in g zeros, ten times x …), every step locks in one more digit for good, so it settles.
+function fractionLoop(m, body, pure, start) {
+  const sets = body.filter((st) => st.t === 'set' && !pure.has(st.name));
+  if (sets.length !== 1 || body.length !== 1) return false;
+  const v = sets[0].name, e = sets[0].e;
+  const reads = (x) => readsIn(x, new Set()).has(v);
+  let divides = false, ok = true;
+  const fixed = new Map();                // fixed parts: their exact value
+  (function walk(x) {
+    if (!ok) return;
+    if (!reads(x)) {
+      if (readsIn(x, new Set()).size) { ok = false; return; }
+      let c; try { c = new Machine().ev(x); } catch (err) { ok = false; return; }
+      if (c.k !== 'num' || qmod(c.q, 10n) === null) { ok = false; return; }
+      fixed.set(x, c.q); return;
+    }
+    if (x.t === 'var') return;
+    if (x.t !== 'bin' || !['+', '-', '*', '/'].includes(x.op)) { ok = false; return; }
+    if (x.op === '/' && reads(x.b)) divides = true;
+    walk(x.a); walk(x.b);
+  })(e);
+  if (!ok || !divides) return false;
+  const x0v = start.get(v);
+  if (!x0v || x0v.k !== 'num' || qmod(x0v.q, 10n) === null) return false;
+  // the rule on the last K digits; null when it would divide by something with a 2 or 5 in it
+  const evm = (x, xr, M) => {
+    if (fixed.has(x)) return qmod(fixed.get(x), M);
+    if (x.t === 'var') return xr;
+    const a = evm(x.a, xr, M); if (a === null) return null;
+    const b = evm(x.b, xr, M); if (b === null) return null;
+    if (x.op === '+') return mod(a + b, M);
+    if (x.op === '-') return mod(a - b, M);
+    if (x.op === '*') return mod(a * b, M);
+    const inv = modInv(b, M); return inv === null ? null : mod(a * inv, M);
+  };
+  const t0 = Date.now();
+  const orbit = (K) => {
+    const M = pow10(K), seen = new Map(), list = []; let x = qmod(x0v.q, M);
+    for (let step = 0; step <= LIMITS.orbit; step++) {
+      if (x === null || (step % 256 === 255 && Date.now() - t0 > m.limits.ms)) return null;
+      if (seen.has(x)) return { first: seen.get(x), period: step - seen.get(x), list };
+      seen.set(x, step); list.push(x); x = evm(e, x, M);
+    }
+    return null;
+  };
+  // how many more digits two values that share their last k digits share after the step (see above)
+  const INF = 1e9;
+  const tensOf = (q) => (qzero(q) ? INF : tens(q.n));
+  const gain = (x) => {
+    if (!reads(x)) return INF;
+    if (x.t === 'var') return 0;
+    if (x.op === '+' || x.op === '-') return Math.min(gain(x.a), gain(x.b));
+    if (x.op === '*') {
+      if (fixed.has(x.a)) return Math.min(INF, gain(x.b) + tensOf(fixed.get(x.a)));
+      if (fixed.has(x.b)) return Math.min(INF, gain(x.a) + tensOf(fixed.get(x.b)));
+      return Math.min(gain(x.a), gain(x.b));
+    }
+    // a / b - a' / b' = (a (b' - b) + b (a - a')) / (b b'), and b, b' have no 2 or 5 in them
+    if (!reads(x.b)) return gain(x.a);
+    const top = fixed.has(x.a) ? tensOf(fixed.get(x.a)) : 0;
+    return Math.min(gain(x.a), Math.min(INF, top + gain(x.b)));
+  };
+  m.env = new Map(start);
+  const finish = (val) => { m.env.set(v, val); settlePureCounts(m, body, pure, start); return true; };
+  const ring = (o, K) => o.list.slice(o.first, o.first + Math.min(o.period, 6)).map((r) => String(r).padStart(K, '0')).join(', ') + (o.period > 6 ? ', …' : '');
+  const g = gain(e);
+  if (g >= 1) {
+    // step n and step n + 1 share at least n × g last digits, so step N already has the last N digits for good
+    const digits = (N) => {
+      if (N > 50000) throw new LangError('I can only work out the last 50000 digits of ' + v);
+      const M = pow10(N); let x = qmod(x0v.q, M);
+      for (let i = 0; i < N; i++) { x = evm(e, x, M); if (x === null) throw new LangError('internal: a fraction loop divided by a 2 or 5'); }
+      return x;
+    };
+    if (orbit(1) === null) return false;      // it would divide by something with a 2 or 5 in it
+    const why = 'every number ' + v + ' is divided by has no 2 or 5 in it, and when two values of ' + v + ' share their last k digits, one step makes them share at least ' + (g === 1 ? 'one more' : g + ' more') + '. So step n and step n + 1 share their last n digits, every step locks in one more digit for good, and ' + v + ' settles';
+    return finish(endGeneric(digits, why));
+  }
+  for (let K = 1; K <= DEEP; K++) {
+    const o = orbit(K);
+    if (!o) return false;
+    if (o.period > 1) return finish(restless((K === 1 ? 'the last digit' : 'the last ' + K + ' digits') + ' of ' + v + ' go' + (K === 1 ? 'es' : '') + ' round ' + ring(o, K) + ' every ' + o.period + ' steps and never stop (' + v + ' is only ever divided by numbers with no 2 or 5 in them, so after a step its last ' + (K === 1 ? 'digit only depends' : K + ' digits only depend') + ' on the last ' + (K === 1 ? 'digit' : K + ' digits') + ' before it)'));
+  }
+  return false;
+}
+
+// ── B3d. growing loops with the loop's own number in a power's top ──
+// One name v, remade by + × ^ of v and whole numbers (no minus, no division), with v in the top of some power, like
+// x = 2 ^ x + x, x = x ^ (x + 1) or x = (x + 1) ^ x + 9 (the census, 12-09). Such a rule only grows when its input
+// grows (as long as no power has 0 at the bottom), so once one step goes up, every later one does too. Once every
+// power's top is at least k, the last k digits of b ^ t only depend on the last k digits of b and of t (k ≥ 2: the
+// powers of any number repeat after a number of steps that divides 10^k, and a 2 or 5 at the bottom is used up k
+// times over). So the loop runs on remainders, and a ring of more than one value means it never settles.
+function growingPowerLoop(m, body, pure, start) {
+  const sets = body.filter((st) => st.t === 'set' && !pure.has(st.name));
+  if (sets.length !== 1 || body.length !== 1) return false;
+  const v = sets[0].name, e = sets[0].e;
+  const reads = (x) => readsIn(x, new Set()).has(v);
+  let ok = true, topHasV = false;
+  const tops = [], bases = [];
+  (function walk(x) {
+    if (!ok) return;
+    if (x.t === 'num') return;
+    if (x.t === 'var') { if (x.name !== v) ok = false; return; }
+    if (x.t !== 'bin' || !['+', '*', '^'].includes(x.op)) { ok = false; return; }
+    if (x.op === '^') { tops.push(x.b); bases.push(x.a); if (reads(x.b)) topHasV = true; }
+    walk(x.a); walk(x.b);
+  })(e);
+  if (!ok || !topHasV) return false;
+  const x0v = start.get(v);
+  if (!x0v || x0v.k !== 'num' || !qint(x0v.q) || x0v.q.n < 0n) return false;
+  // each value as { lb, r }: lb is the exact value, or CAP when it is bigger (a lower bound, enough to check growth),
+  // and r is its exact last DEEP digits. A power's last digits come from the exact top while the top is small, and
+  // from the top's last digits once it is past CAP (far more than DEEP)
+  const CAP = 10n ** 6n, MM = pow10(DEEP);
+  const cap = (y) => (y < CAP ? y : CAP);
+  const ev = (y, xv) => {
+    if (y.t === 'num') return { lb: cap(y.v), r: mod(y.v, MM) };
+    if (y.t === 'var') return xv;
+    const a = ev(y.a, xv), b = ev(y.b, xv);
+    if (y.op === '+') return { lb: cap(a.lb + b.lb), r: mod(a.r + b.r, MM) };
+    if (y.op === '*') return { lb: cap(a.lb * b.lb), r: mod(a.r * b.r, MM) };
+    const r = b.lb < CAP ? powmod(a.r, b.lb, MM) : powmod(a.r, b.r + MM, MM);
+    let lb;
+    if (a.lb <= 1n || b.lb === 0n) lb = a.lb === 0n ? (b.lb === 0n ? 1n : 0n) : 1n;
+    else lb = b.lb >= 64n ? CAP : cap(a.lb ** b.lb);
+    return { lb, r };
+  };
+  // the rule never gets smaller when its input grows, as long as no power has 0 at the bottom. So once one step goes
+  // up from an exactly known value with every bottom at least 1, every later step goes up too
+  let x = { lb: cap(x0v.q.n), r: mod(x0v.q.n, MM) }, n = 0, growing = false;
+  const bottoms = (xv) => bases.every((y) => ev(y, xv).lb >= 1n);
+  const topsBig = (xv) => tops.every((y) => ev(y, xv).lb >= 100n);
+  while (!(growing && topsBig(x))) {
+    const next = ev(e, x);
+    if (!growing && x.lb < CAP && next.lb >= x.lb && bottoms(x)) growing = true;   // a capped next.lb is still a lower bound
+    if (!growing && x.lb >= CAP) return false;
+    x = next; n++;
+    if (n > 40) return false;
+  }
+  x = x.r;
+  const evm = (y, r, M) => {
+    if (y.t === 'num') return mod(y.v, M);
+    if (y.t === 'var') return r;
+    const a = evm(y.a, r, M), b = evm(y.b, r, M);
+    if (y.op === '+') return mod(a + b, M);
+    if (y.op === '*') return mod(a * b, M);
+    return powmod(a, b + M, M);          // valid because the true top is at least the number of digits
+  };
+  const t0 = Date.now(), pers = [];
+  let found = null;
+  for (let K = 2; K <= DEEP && !found; K++) {
+    const M = pow10(K), seen = new Map(), vals = [];
+    let r = mod(x, M), step = n;
+    while (!seen.has(r)) {
+      if (step - n > LIMITS.orbit || (step % 256 === 255 && Date.now() - t0 > m.limits.ms)) return false;
+      seen.set(r, step); vals.push(r); r = evm(e, r, M); step++;
+    }
+    const first = seen.get(r), period = step - first;
+    pers.push(period);
+    if (period > 1) {
+      const cyc = vals.slice(first - n).map((y) => String(y).padStart(K, '0'));
+      found = { K, first, period, list: cyc.slice(0, 6).join(', ') + (cyc.length > 6 ? ', …' : '') };
+    }
+  }
+  if (!found) return false;               // every depth stood still: no rule here proves the rest
+  m.env = new Map(start);
+  m.env.set(v, restless('every step is a whole number and, from step ' + n + ' on, never smaller than the one before, with every power\'s top past 100. Then the last k digits of each step only depend on the last k digits of the step before. From step ' + found.first + ' the last ' + found.K + ' digits of ' + v + ' go round ' + found.list + ' every ' + plural(found.period, 'step') + ' and never stop'));
   settlePureCounts(m, body, pure, start);
   return true;
 }

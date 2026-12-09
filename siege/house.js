@@ -1,7 +1,9 @@
 // The house: attacks Past Forever every night with random loops, through the same two checkers as everyone else.
 //
-//   node siege/house.js DATA_DIR COUNT SEED
+//   node siege/house.js DATA_DIR COUNT SEED [OPEN_ISSUES_JSON]
 //
+// OPEN_ISSUES_JSON is the open Siege issues ([{number, body}]): a kind of loop one of them already shows (the census
+// opens some too) isn't asked about again.
 // Appends one line per loop to DATA_DIR/attacks.jsonl as "the-house". If any loop needs a look, it writes
 // DATA_DIR/out/house_issue.md so the workflow can open one issue for a person to check. No AI: the loops come from a
 // seeded random generator, so any night can be replayed.
@@ -36,8 +38,21 @@ function houseIssue(looks, seed) {
 }
 
 // judgeFn is the checkers; a test passes a stand-in so it can force a disagreement
+// the kinds of loop that open issues already show: every fenced program with a forever rule in it
+function issueShapes(issues) {
+  const out = new Set();
+  for (const is of issues || []) {
+    const re = /(```|~~~)[^\n]*\n([\s\S]*?)\n?\1/g;
+    let b;
+    while ((b = re.exec(String(is.body || "").replace(/\r/g, "")))) if (/forever:/.test(b[2])) out.add(b[2].trim().replace(/\d+/g, "N"));
+  }
+  return out;
+}
+
 function main(args = process.argv.slice(2), judgeFn = judge) {
-  const [dir, count, seed] = args;
+  const [dir, count, seed, issuesFile] = args;
+  let issues = [];
+  try { if (issuesFile) issues = JSON.parse(fs.readFileSync(issuesFile, "utf8")); } catch (_) { /* no list: ask as before */ }
   const out = path.join(dir, "out");
   fs.mkdirSync(out, { recursive: true });
   const next = generator(Number(seed));
@@ -46,7 +61,7 @@ function main(args = process.argv.slice(2), judgeFn = judge) {
   // one issue per new kind of loop, not one a night: a shape is the program with its numbers taken out
   const shape = (src) => src.replace(/\d+/g, "N");
   const needsPerson = (v) => v === "look" || v === "see";
-  const flagged = new Set(before.filter((r) => needsPerson(r.verdict)).map((r) => shape(r.src)));
+  const flagged = new Set(before.filter((r) => needsPerson(r.verdict)).map((r) => shape(r.src)).concat([...issueShapes(issues)]));
   const looks = [];
   for (let i = 0; i < Number(count); i++) {
     // a shape already waiting for a person is skipped, so the feed shows fresh attacks, not the same gap every night
@@ -61,5 +76,5 @@ function main(args = process.argv.slice(2), judgeFn = judge) {
   console.log(`the house ran ${count} loops, ${looks.length} need a look`);
 }
 
-module.exports = { generator, houseIssue, main };
+module.exports = { generator, houseIssue, issueShapes, main };
 if (require.main === module) main();

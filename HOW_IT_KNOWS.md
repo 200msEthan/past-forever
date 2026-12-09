@@ -59,6 +59,24 @@ the rest are checked by the robot referee only.
   ([tests/certify.py](tests/certify.py)) finds its own certificate for every ring Past Forever calls proved in its
   random loops, one-name and leaning on a settled endless number (`certify_gen.js rings2`), and [tests/run.js](tests/run.js) checks every ring it proves for `x^p + c` (p 2 to 5, c from −20 to
   60) against plain arithmetic on the last 60 digits.
+- Taught by [the census](census/README.md) (12-09), each tested in [tests/run.js](tests/run.js) and checked against the
+  Siege's Python checker on every census count:
+  - A tower with a fixed whole number added, like `x = 2 ^ x + 3`: it still grows (2 ^ x + 3 is bigger than x),
+    and adding 3 to two numbers that share k + 1 digits leaves them sharing k + 1, so the lock-one-more rule holds.
+  - `x = x ^ x + 13`: the same ring rule as `x = x ^ x`, with 13 added to every step's last digits.
+  - Fractions of the loop's own number, like `x = 1 / (x + 2)` or `x = 10 / x + 1`: while every number it divides
+    by has no 2 or 5 in it, a fraction's last k digits come from its top's and bottom's, so the last k digits after a
+    step only depend on the last k before it. A ring of more than one value never settles. And
+    `10 / x − 10 / y = 10 × (y − x) / (x × y)`: two values that share k digits come out sharing k + 1, so step n
+    and step n + 1 share n digits, and it settles (on …368379351911, the root of x × x = x + 10 that ends in 1).
+  - Growing loops with the loop's own number in a power's top, like `x = 2 ^ x + x` or `x = x ^ (x + 1)`, built from
+    `+ × ^` and whole numbers: such a rule never gets smaller when its input grows (as long as no power has 0 at the
+    bottom), so once one step goes up every later one does. Growing doesn't make every top big (in
+    `x = x + 1 ^ (1 + 0 × x)` the top stays 1), so it also checks that every top is at least 100, or it says
+    `can't see the end`. From then on, for k ≥ 2,
+    b ^ t's last k digits only depend on b's and t's (b's powers repeat after a number of steps that divides
+    10^k, and a 2 or 5 in b is used up k times over once t ≥ k), so a ring of last digits never settles. It looks
+    at most 40 digits deep, and every top is at least 100 by then, so t ≥ k always holds.
 - None of these fit: `can't see the end`.
 
 ## Honest notes

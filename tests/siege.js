@@ -53,6 +53,50 @@ check("a fixed small power is just a polynomial, so even bases still give a proo
   assert.strictEqual(r.proof, true);
 });
 
+check("a tower x = a ^ x + c settles, and the checker proves it (Carmichael's lambda)", () => {
+  // digits checked by hand with Python's own pow, walking lambda down from 10^12 (census, 12-09)
+  const r = py("x = 0\nforever: x = 2 ^ x + 3\nshow x\n");
+  assert.strictEqual(r.says, "settles");
+  assert.strictEqual(r.proof, true);
+  assert.strictEqual(r.digits, "836425781251");
+  const z = py("x = 0\nforever: x = 10 ^ x\nshow x\n");
+  assert.deepStrictEqual([z.says, z.proof, z.digits], ["settles", true, "000000000000"]);
+  // the same 3 written as 1 + 2 is the same tower, so it gets the same proof
+  const y = py("x = 0\nforever: x = 2 ^ x + (1 + 2)\nshow x\n");
+  assert.deepStrictEqual([y.says, y.proof, y.digits], ["settles", true, "836425781251"]);
+  const w = py("x = 0\nforever: x = 2 ^ x + 1 + 2\nshow x\n"); // the same, read as (2 ^ x + 1) + 2
+  assert.deepStrictEqual([w.says, w.proof, w.digits], ["settles", true, "836425781251"]);
+  const g = py("x = 0\nforever: x = 2 ^ x + (1 / 3 + 8 / 3)\nshow x\n"); // thirds that add up to 3
+  assert.deepStrictEqual([g.says, g.proof, g.digits], ["settles", true, "836425781251"]);
+  // a minus can shrink x, so no tower proof: back to a plain check
+  assert.strictEqual(py("x = 5\nforever: x = 2 ^ x - 3\nshow x\n").proof, false);
+});
+
+check("x = c / x + d settles when 10 divides c, and the checker proves it", () => {
+  const r = py("x = 1\nforever: x = 10 / x + 1\nshow x\n");
+  assert.deepStrictEqual([r.says, r.proof, r.digits], ["settles", true, "368379351911"]); // the root of x × x = x + 10 ending in 1
+  // 3 doesn't have a 10 in it: no proof, only the check
+  assert.strictEqual(py("x = 1\nforever: x = 3 / x + 1\nshow x\n").proof, false);
+});
+
+check("Past Forever can't see a loop the checker proves settles: a person looks", () => {
+  const v = verdict({ kind: "cantsee", text: "can't see the end" }, { says: "settles", proof: true, digits: "836425781251", detail: "a tower" });
+  assert.strictEqual(v.v, "see");
+  assert.match(v.why, /settles on …836425781251/);
+  // a settles that's only a check proves nothing against "can't see the end"
+  assert.strictEqual(verdict({ kind: "cantsee", text: "" }, { says: "settles", proof: false, digits: "1", detail: "" }).v, "held");
+});
+
+check("the house doesn't ask about a kind of loop an open issue already shows", () => {
+  const dir = path.join(tmp, "house-issues");
+  fs.mkdirSync(dir, { recursive: true });
+  const issues = path.join(tmp, "issues.json");
+  fs.writeFileSync(issues, JSON.stringify([{ number: 9, body: "~~~text\nx = 0\nforever: x = 2 ^ x + 3\nshow x\n~~~" }]));
+  houseMain([dir, "40", "4", issues], (src) => ({ v: /\d+ \^ x/.test(src) ? "see" : "held", claim: { text: "" }, py: { says: "", detail: "" }, why: "" }));
+  const asked = fs.existsSync(path.join(dir, "out", "house_issue.md")) ? fs.readFileSync(path.join(dir, "out", "house_issue.md"), "utf8") : "";
+  assert.ok(!/\d+ \^ x \+ \d+\nshow x\n/.test(asked), "the tower shape already has issue 9");
+});
+
 check("anything outside its small language is unsupported, never guessed", () => {
   assert.strictEqual(py("x = 3\ny = 2\nshow x\n").says, "unsupported");
   assert.strictEqual(py("x = 1\nforever: x = 1 / (x + 3)\nshow x\n").says, "unsupported");
