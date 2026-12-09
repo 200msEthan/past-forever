@@ -23,7 +23,7 @@ you write loops in them.
 
 | | |
 |---|---|
-| **Run** | `npx past-forever loop.forever` (Node 18+). Add `--why` for the rule behind each answer, `--json` for tools. |
+| **Run** | Save the loop above as `loop.forever`, then `npx past-forever loop.forever` (Node 18+). Add `--why` for the rule behind each answer, `--json` for tools. |
 | **Verify** | [SPEC.md](SPEC.md) tags every rule proved, tested or conjectured; [grammar](grammar.ebnf), [43 conformance programs](CONFORMANCE.md), and a [second checker in Python](tests/certify.py) that shares no code with the engine. |
 | **Attack** | [Open a Siege issue](https://github.com/connabyss/past-forever/issues/new?template=siege.yml) with one loop and the AI that wrote it. A robot checks it two ways and replies in about a minute; [the board](siege/README.md) ranks the AIs. |
 
