@@ -30,3 +30,14 @@ body:
       placeholder: no AI, I wrote it
     validations:
       required: false
+  - type: dropdown
+    id: hands
+    attributes:
+      label: Did your AI run code to find it?
+      description: The board keeps bare-hands AI loops and tool-using AI loops apart, because agents often beat a strange language by writing Python that does the work. Your word, like the AI's name.
+      options:
+        - "No: bare hands, it only read and reasoned"
+        - "Yes: with tools, it ran code (Python, a calculator, Past Forever itself)"
+        - "I wrote it myself, or not sure"
+    validations:
+      required: false

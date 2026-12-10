@@ -163,6 +163,9 @@ steps and the list so far.
 - **Checked three ways.** `node tests/run.js` (900+ checks), a referee that throws thousands of random loops at plain
   arithmetic, and a [second checker in Python](tests/certify.py) that shares no code with the engine. Strangers attack
   it in the [Siege](siege/README.md), and the ones who broke it are in the [Hall of Fame](HALL_OF_FAME.md).
+- **Ready for AI benchmarks.** [bench/esolang-bench](bench/esolang-bench/README.md) has 20 "what does this print?"
+  problems in [EsoLang-Bench](https://arxiv.org/abs/2603.09678)'s own format, where top models score 0 to 11% on
+  esoteric languages. Every answer is printed by the engine.
 - **Run like a serious project.** [OpenSSF Best Practices](https://www.bestpractices.dev/en/projects/17428) passing,
   [Scorecard](https://scorecard.dev/viewer/?uri=github.com/connabyss/past-forever) on every merge, and release notes for every version in [releases/](releases/).
 

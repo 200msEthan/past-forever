@@ -30,6 +30,18 @@ function aiFromIssue(body) {
   return !name || /^_?no response_?$/i.test(name) ? null : name;
 }
 
+// The form's "Did your AI run code to find it?" box: "bare" (it only read and reasoned), "tools" (it ran code), or
+// null (not said). EsoLang-Bench's follow-up paper (arxiv.org/abs/2606.10933) found the strongest coding agents beat
+// unfamiliar languages by writing Python that does the work, so the board keeps the two apart. It's the attacker's word.
+const HANDS_Q = "Did your AI run code to find it?";
+const HANDS = { bare: "No: bare hands, it only read and reasoned", tools: "Yes: with tools, it ran code (Python, a calculator, Past Forever itself)" };
+function handsFromIssue(body) {
+  const m = /^###\s*Did your AI run code to find it\?\s*\n+([^\n]*)/im.exec(body || "");
+  if (!m) return null;
+  const a = m[1].trim();
+  return /^no\b/i.test(a) ? "bare" : /^yes\b/i.test(a) ? "tools" : null;
+}
+
 // Night Clerk, on the maintainer's PC, runs local models and opens their attacks itself, so its AI names are known.
 const HOUSE_BOT = "night-clerk-bite[bot]";
 
@@ -162,6 +174,8 @@ function main() {
   const ai = a.issue ? aiFromIssue(fs.readFileSync(a.issue, "utf8")) : null;
   // the house is known by who opened the issue, never by the name typed in it, so an unnamed Night Clerk attack is still the house's
   const aiBy = a.who === HOUSE_BOT ? "house" : ai ? "attacker" : null;
+  // how an AI found its loop only means something when an AI wrote it
+  const hands = a.issue && aiBy ? handsFromIssue(fs.readFileSync(a.issue, "utf8")) : null;
   // Night Clerk keeps its real login: cleaned, it would read "night-clerk-bitebot", which an ordinary account could own
   const who = a.who === HOUSE_BOT ? HOUSE_BOT : String(a.who || "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 39) || "someone";
   const out = path.join(dir, "out");
@@ -190,12 +204,12 @@ function main() {
   const j = judge(src);
   const rec = {
     n: attacks.length + 1, at: now.toISOString(), who, issue: a.number ? Number(a.number) : null,
-    ai, aiBy, src: src.slice(0, 600), engine: j.claim.text.slice(0, 160), py: j.py.says, detail: String(j.py.detail).slice(0, 200), verdict: j.v,
+    ai, aiBy, ...(hands ? { hands } : {}), src: src.slice(0, 600), engine: j.claim.text.slice(0, 160), py: j.py.says, detail: String(j.py.detail).slice(0, 200), verdict: j.v,
   };
   fs.appendFileSync(path.join(dir, "attacks.jsonl"), JSON.stringify(rec) + "\n");
   fs.writeFileSync(path.join(out, "comment.md"), comment(rec, j, who));
   fs.writeFileSync(path.join(out, "result.json"), JSON.stringify({ verdict: j.v, label: LABEL[j.v], n: rec.n }));
 }
 
-module.exports = { programFromIssue, aiFromIssue, HOUSE_BOT, engineClaim, verdict, judge, sameDigits, readAttacks, LABEL };
+module.exports = { programFromIssue, aiFromIssue, handsFromIssue, HANDS, HANDS_Q, HOUSE_BOT, engineClaim, verdict, judge, sameDigits, readAttacks, LABEL };
 if (require.main === module) main();

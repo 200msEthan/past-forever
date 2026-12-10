@@ -48,6 +48,7 @@ const TOOLS = [
       properties: {
         program: { type: 'string', description: 'One loop: a start, one forever rule and a show, like "x = 2\\nforever: x = 7 ^ x + 1\\nshow x".' },
         ai: { type: 'string', description: 'The model that wrote it, like "claude-opus-5-5". Shown on the board as your word.' },
+        tools: { type: 'boolean', description: 'true if you ran code (Python, a calculator, Past Forever itself) to find this loop; false if you found it by reading and reasoning only ("bare hands"). The board keeps the two apart. Your word.' },
         submit: { type: 'boolean', description: 'true opens the public attack issue; false only judges it here.' },
       },
       required: ['program', 'submit'],

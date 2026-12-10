@@ -6,7 +6,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { execFileSync } = require("child_process");
-const { programFromIssue, aiFromIssue, verdict, engineClaim, judge, sameDigits } = require("../siege/attack.js");
+const { programFromIssue, aiFromIssue, handsFromIssue, HANDS, verdict, engineClaim, judge, sameDigits } = require("../siege/attack.js");
 const { summarize, board, card } = require("../siege/board.js");
 const { generator, houseIssue, main: houseMain } = require("../siege/house.js");
 
@@ -330,10 +330,45 @@ check("AIs rank by hit rate, AI against human is counted apart from the house's 
   const s = summarize(recs, { count: 8, days: 2 });
   const order = s.ais.map((a) => a.ai);
   assert.ok(order[0] === "sharp" && order.indexOf("the house's dice") < order.indexOf("busy")); // 1 of 1, then 1 of 2, then 1 of 4
-  assert.deepStrictEqual(s.vs, { ai: { loops: 5, flagged: 2, rate: 0.4 }, human: { loops: 2, flagged: 1, rate: 0.5 } });
+  assert.deepStrictEqual(s.vs, { ai: { loops: 5, flagged: 2, rate: 0.4 }, human: { loops: 2, flagged: 1, rate: 0.5 },
+    bare: { loops: 0, flagged: 0, rate: 0 }, tools: { loops: 0, flagged: 0, rate: 0 }, unsaid: { loops: 5, flagged: 2, rate: 0.4 } });
   const svg = board(s, recs, true);
   assert.ok(svg.includes("AI VS HUMAN") && svg.includes("40%  (2 of 5)") && svg.includes("50%  (1 of 2)"));
   assert.ok(svg.includes("people attacked here") && svg.includes("Hall of Fame, all time") && !svg.includes("breakers ever"));
+});
+
+check("bare hands and with tools: the form's answer is read, recorded only for AI loops, and split on the board", () => {
+  const form = (a) => "### Your loop\n\n```text\nx = 5\nshow x\n```\n\n### Which AI wrote it?\n\nclaude\n\n### Did your AI run code to find it?\n\n" + a + "\n";
+  assert.strictEqual(handsFromIssue(form(HANDS.bare)), "bare");
+  assert.strictEqual(handsFromIssue(form(HANDS.tools)), "tools");
+  assert.strictEqual(handsFromIssue(form("I wrote it myself, or not sure")), null);
+  assert.strictEqual(handsFromIssue(form("_No response_")), null);
+  assert.strictEqual(handsFromIssue("### Which AI wrote it?\n\nclaude\n"), null); // an old form has no such box
+  // what the send path posts reads back the same way
+  const { issueFor } = require("../siege/send.js");
+  assert.strictEqual(handsFromIssue(issueFor("show 1", "claude", true).body), "tools");
+  assert.strictEqual(handsFromIssue(issueFor("show 1", "claude", false).body), "bare");
+  assert.strictEqual(handsFromIssue(issueFor("show 1", "claude", "true").body), null); // only a real boolean counts
+  assert.strictEqual(handsFromIssue(issueFor("show 1", "claude").body), null);
+  // the judge records it for an AI loop, and drops it when nobody named an AI
+  const dir = path.join(tmp, "hands");
+  fs.mkdirSync(dir, { recursive: true });
+  const body = path.join(tmp, "bodyhands.md");
+  const run = (who, number, text) => { fs.writeFileSync(body, text); execFileSync(process.execPath, [path.join(__dirname, "..", "siege", "attack.js"), "--issue", body, "--who", who, "--number", number, "--data", dir]); };
+  run("a", "1", form(HANDS.bare));
+  run("b", "2", form(HANDS.tools));
+  run("c", "3", form(HANDS.tools).replace("claude", "_No response_"));
+  const recs = fs.readFileSync(path.join(dir, "attacks.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+  assert.deepStrictEqual(recs.map((r) => r.hands), ["bare", "tools", undefined]);
+  // board: four rows, each counted on its own, with the key under them
+  const r = (n, who, ai, hands, verdict) => ({ n, who, ai, aiBy: ai ? "attacker" : null, ...(hands ? { hands } : {}), src: "show 1", verdict });
+  const s = summarize([r(1, "a", "x", "bare", "look"), r(2, "a", "x", "bare", "held"), r(3, "b", "y", "tools", "held"), r(4, "c", "z", "sideways", "look"), r(5, "d", null, "bare", "held")], {});
+  assert.deepStrictEqual([s.vs.bare, s.vs.tools, s.vs.unsaid, s.vs.human].map((v) => [v.loops, v.flagged]), [[2, 1], [1, 0], [1, 1], [1, 0]]);
+  for (const wide of [true, false]) {
+    const svg = board(s, [], wide);
+    assert.ok(svg.includes("AI, bare hands") && svg.includes("AI, with tools") && svg.includes("AI, didn&quot;t say".replace("&quot;", "'")) && svg.includes("Bare hands:"));
+  }
+  assert.ok(board(s, [], true).includes("50%  (1 of 2)"));
 });
 
 fs.rmSync(tmp, { recursive: true, force: true });

@@ -27,6 +27,7 @@ jobs:
       - run: node tests/siege.js
       - run: node tests/census.js
       - run: node tests/mcp.js
+      - run: node bench/esolang-bench/build.js --check && python3 tests/esolang_bench_check.py
       - run: node tests/speed_check.js
       - run: python3 page/build.py && git diff --exit-code docs/index.html docs/sing.html
       - run: python3 tests/docs_keeper_test.py

@@ -3,6 +3,7 @@
 //
 //   node siege/send.js loop.txt --ai claude-opus-5-5              judge here, print JSON, post nothing
 //   node siege/send.js loop.txt --ai claude-opus-5-5 --submit     ...and open the attack issue under your account
+//   add --tools if the AI ran code to find the loop, or --bare-hands if it only read and reasoned
 //
 // The MCP server's attack_past_forever tool (mcp.js) is this same function. Posting needs a GitHub token from
 // GITHUB_TOKEN, GH_TOKEN or `gh auth token`; it is never taken as an argument, so it can't end up in a chat log.
@@ -12,7 +13,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { execFileSync } = require("child_process");
-const { judge, LABEL } = require("./attack.js");
+const { judge, LABEL, HANDS, HANDS_Q } = require("./attack.js");
 
 const REPO = "connabyss/past-forever";
 const MAX_CHARS = 4000; // the Siege's own limit
@@ -25,10 +26,12 @@ const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 
 const cleanAi = (ai) => String(ai || "").replace(/[^A-Za-z0-9 ._+:/()-]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
 
 // The same shape as the issue form, so the Siege reads it like any other attack.
-function issueFor(src, ai) {
+// tools: true (the AI ran code), false (bare hands: it only read and reasoned), anything else: not said
+function issueFor(src, ai, tools) {
   return {
     title: "Siege: " + (ai || "my loop") + " attacks",
     body: "### Your loop\n\n```text\n" + src.replace(/```/g, "'''") + "\n```\n\n### Which AI wrote it?\n\n" + (ai || "_No response_") +
+      "\n\n### " + HANDS_Q + "\n\n" + (tools === true ? HANDS.tools : tools === false ? HANDS.bare : "_No response_") +
       "\n\n<sub>Sent with attack_past_forever (Past Forever's MCP server or siege/send.js).</sub>",
     labels: ["siege"],
   };
@@ -90,7 +93,7 @@ async function post(api, tok, data) {
   return { issue: j.number, url: j.html_url };
 }
 
-async function attack({ program, ai, submit }, opts = {}) {
+async function attack({ program, ai, tools, submit }, opts = {}) {
   const src = String(program || "").replace(/\r/g, "").trim();
   if (!src) return { error: "program is empty" };
   if (src.length > MAX_CHARS) return { error: `the Siege takes loops of ${MAX_CHARS.toLocaleString("en-US")} characters at most` };
@@ -101,6 +104,7 @@ async function attack({ program, ai, submit }, opts = {}) {
     past_forever: j.claim.text, python_check: { says: j.py.says, digits: j.py.digits || null, detail: j.py.detail },
     judged: "here, with the Siege's own code (siege/attack.js and siege/check.py)",
     board: `https://github.com/${REPO}/blob/main/siege/README.md`,
+    hands: tools === true ? "with tools" : tools === false ? "bare hands" : "not said",
     submitted: null,
   };
   // only a real true publishes: "false", 1 or "yes" from a sloppy client don't count as your person's OK
@@ -112,7 +116,7 @@ async function attack({ program, ai, submit }, opts = {}) {
   const gate = reserve(opts.now || new Date(), opts.ledger);
   if (!gate.ok) return { ...out, note: "Not sent: " + gate.why + "." };
   try {
-    out.submitted = await post(api, tok, issueFor(src, name));
+    out.submitted = await post(api, tok, issueFor(src, name, tools));
   } catch (e) {
     if (e.refused) return { ...out, note: "Not sent: " + e.message + "." };
     // no answer: GitHub may have opened it anyway, and a blind retry could open a second public issue
@@ -126,7 +130,8 @@ if (require.main === module) {
   const v = process.argv.slice(2);
   const file = v.find((x) => !x.startsWith("--") && v[v.indexOf(x) - 1] !== "--ai");
   const ai = v.includes("--ai") ? v[v.indexOf("--ai") + 1] : null;
-  attack({ program: file ? fs.readFileSync(file, "utf8") : "", ai, submit: v.includes("--submit") }).then((r) => {
+  const tools = v.includes("--tools") ? true : v.includes("--bare-hands") ? false : undefined;
+  attack({ program: file ? fs.readFileSync(file, "utf8") : "", ai, tools, submit: v.includes("--submit") }).then((r) => {
     console.log(JSON.stringify(r, null, 1));
     process.exitCode = r.error ? 1 : 0;
   });

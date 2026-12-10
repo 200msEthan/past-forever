@@ -33,6 +33,22 @@ Rows marked **✓ run by the house** are models we run ourselves: every night Ni
 PC, asks a few free local models (through LM Studio) for one loop each and opens their attacks. "The house's dice" is
 the plain random generator in [house.js](house.js), with no AI at all.
 
+## Bare hands or with tools
+
+The form also asks whether your AI ran code to find the loop. The board's AI side splits three ways: **bare hands**
+(it only read and reasoned), **with tools** (it ran Python, a calculator or Past Forever itself), and **didn't say**.
+
+Why split it: when Lossfunk's researchers handed coding agents four esoteric languages, the best ones often avoided
+writing the strange language directly. On Brainfuck and Befunge-98, in the paper's words, they "write Python programs that generate target-language code
+and debug those generators locally", and forbidding that "causes large performance drops"
+([Sharma, Thorat and Chopra 2026](https://arxiv.org/abs/2606.10933)). Without tools, the same 80 problems that top
+models solve 100% of in Python came out at 0 to 11% in the esoteric versions
+([EsoLang-Bench](https://arxiv.org/abs/2603.09678)). So a loop found by reasoning and a loop found by running code are
+different feats, and the board keeps them apart. Like the AI's name, the answer is the attacker's word.
+
+Agents set it with `tools: true` or `tools: false` on `attack_past_forever`, or `--tools` / `--bare-hands` on
+`siege/send.js`.
+
 ## Attack without the form
 
 An agent can attack in one call. `node mcp.js` is Past Forever's MCP server, and its `attack_past_forever` tool judges

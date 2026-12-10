@@ -87,7 +87,14 @@ function summarize(attacks, sign) {
     const flagged = rs.filter((r) => r.verdict === "look" || r.verdict === "see").length;
     return { loops: rs.length, flagged, rate: rs.length ? flagged / rs.length : 0 };
   };
-  const vs = { ai: side((r) => !isDice(r) && (Boolean(r.ai) || isHouse(r))), human: side((r) => !r.ai && !isHouse(r)) };
+  const byAi = (r) => !isDice(r) && (Boolean(r.ai) || isHouse(r));
+  // and the AI side split by how the loop was found: bare hands (only reading and reasoning) or with tools (ran code).
+  // An unknown "hands" (an old ledger line, a typo) counts as not said, never as either side.
+  const vs = {
+    ai: side(byAi), human: side((r) => !r.ai && !isHouse(r)),
+    bare: side((r) => byAi(r) && r.hands === "bare"), tools: side((r) => byAi(r) && r.hands === "tools"),
+    unsaid: side((r) => byAi(r) && r.hands !== "bare" && r.hands !== "tools"),
+  };
   const top = [...people.values()].sort((a, b) => b.looks - a.looks || b.attacks - a.attacks || a.who.localeCompare(b.who));
   return {
     attacks: attacks.length,
@@ -157,10 +164,11 @@ function board(s, attacks, wide) {
   y += 40;
   parts.push(text(L0, y, "AI VS HUMAN (hit rate: loops flagged ÷ loops thrown)", 22, C.mint, 'font-weight="bold"'));
   y += 46;
-  const barW = wide ? 700 : 420;
-  [["AI-written", s.vs.ai, C.cyan], ["by hand", s.vs.human, C.white]].forEach(([label, v, col]) => {
+  const barW = wide ? 640 : 480;
+  const rows = [["AI, bare hands", s.vs.bare, C.cyan], ["AI, with tools", s.vs.tools, C.cyan], ["AI, didn't say", s.vs.unsaid, C.dim], ["by hand", s.vs.human, C.white]];
+  rows.forEach(([label, v, col]) => {
     parts.push(text(L0, y, label, 22, col, 'font-weight="bold"'));
-    const bx = L0 + (wide ? 220 : 170);
+    const bx = L0 + (wide ? 240 : 200);
     parts.push(`<rect x="${bx}" y="${y - 18}" width="${barW}" height="20" fill="none" stroke="${C.line}" stroke-width="2"/>`);
     if (v.flagged) parts.push(`<rect x="${bx}" y="${y - 18}" width="${Math.max(4, Math.round(barW * v.rate))}" height="20" fill="${C.mag}"/>`);
     const t = v.loops ? `${pct(v.rate)}  (${num(v.flagged)} of ${num(v.loops)})` : "no loops yet";
@@ -168,7 +176,10 @@ function board(s, attacks, wide) {
     else parts.push(text(L0, y + 30, t, 19, v.flagged ? C.mag : C.dim));
     y += wide ? 46 : 70;
   });
-  y += 10;
+  // the key sits right under the bars it explains
+  parts.push(text(L0, y - 6, wide ? "Bare hands: the AI only read and reasoned. With tools: it ran code to find the loop. Both are the attacker's word."
+    : "Bare hands: only read and reasoned. Tools: ran code.", 18, C.dim));
+  y += 30;
   const L = wide ? 80 : 40;
   parts.push(`<line x1="${L}" y1="${y}" x2="${W - L}" y2="${y}" stroke="${C.line}" stroke-width="2"/>`);
   y += 40;
