@@ -35,7 +35,7 @@ def run_sweep(pulls):
         log.write_text("", encoding="utf-8")
         env = dict(os.environ, PATH=f"{tmp}{os.pathsep}{os.environ['PATH']}", REPO="connabyss/x",
                    OWNER_LOGIN="connabyss", EASY="E", GUIDE="G", DISCUSS="D", AUTO="auto", ASK="what brought you here?", ASK_MARK="<!-- welcome:asked-door -->", NAME="X",
-                   RELEASE_NOTE="", PLAYGROUND="", SINCE="2026-12-01T12:00:00Z", FAKE_PULLS=pulls, FAKE_LOG=str(log))
+                   RELEASE_NOTE="", PLAYGROUND="", PLAY_URL="", TREE="T", SINCE="2026-12-01T12:00:00Z", FAKE_PULLS=pulls, FAKE_LOG=str(log))
         subprocess.run(["bash", "-c", PR_SCRIPT], env=env, check=True, capture_output=True, text=True)
         return log.read_text(encoding="utf-8").split("===\n")[:-1]
 
@@ -54,11 +54,14 @@ def test_first_issue_hello_asks_once():
 def test_only_fresh_merges_are_thanked():
     if sys.platform == "win32" or not shutil.which("bash"):
         return  # the workflow step is bash
-    t = "\t2026-11-01T00:00:00Z\tfix: a thing\t\n"  # created_at, title, issues it closes
+    t = "\t2026-11-01T00:00:00Z\tfix: a thing (#9)\t\n"  # created_at, title, issues it closes
     posts = run_sweep("1\tamy\tUser\tclosed\t2026-12-02T01:00:00Z" + t   # merged yesterday: thanked
                       + "2\tben\tUser\tclosed\t2026-11-10T01:00:00Z" + t)  # merged weeks ago, just commented on
     assert len(posts) == 1, posts
-    assert "issues/1/comments" in posts[0] and "Merged! Thank you, @amy." in posts[0]
+    assert "issues/1/comments" in posts[0] and "Thanks @amy, clean work." in posts[0]
+    # CH 12-10 (trawl #145): dry and specific, and the title's "(#9)" is dropped so the issue isn't named twice
+    assert "**A thing** made it in. It's in [README.md](T/blob/main/README.md) now." in posts[0] and "(#9)" not in posts[0]
+    assert "connabyss.github.io/room/" in posts[0]  # a first merge links the gene it earned
 
 
 def test_a_coderabbit_review_skips_the_first_pr_hello():
