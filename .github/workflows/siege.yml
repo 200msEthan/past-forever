@@ -73,7 +73,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          (set -o pipefail; gh api --paginate --slurp "repos/$REPO/issues?labels=siege&state=open&per_page=100" | jq '[.[][] | {number, body}]' > "$RUNNER_TEMP/issues.json") || echo '[]' > "$RUNNER_TEMP/issues.json"
+          (set -o pipefail; gh api --paginate --slurp "repos/$REPO/issues?labels=siege&state=open&per_page=100" | jq '[.[][] | {number, body, updated_at, user: .user.login}]' > "$RUNNER_TEMP/issues.json") || echo '[]' > "$RUNNER_TEMP/issues.json"
           node siege/house.js "$RUNNER_TEMP/data" 12 "$(date -u +%Y%m%d)" "$RUNNER_TEMP/issues.json"
       - name: Repaint the board and the cards
         run: node siege/board.js "$RUNNER_TEMP/data" "$RUNNER_TEMP/sign.json" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -126,6 +126,24 @@ jobs:
           fi
           # replace the branch only if it is still the commit the judge read (empty: it didn't exist yet)
           git push -q --force-with-lease="siege:$(cat ../out/base.txt)" origin siege
+      - name: Close the house's old finds that Past Forever now gets right
+        # after the board push, so a GitHub hiccup here never holds the board back; each issue on its own
+        if: github.event_name != 'issues'
+        run: |
+          f="$RUNNER_TEMP/out/settled.json"
+          [ -f "$f" ] || exit 0
+          for i in $(jq -r 'keys[]' "$f"); do
+            n=$(jq -r ".[$i].number" "$f")
+            seen=$(jq -r ".[$i].updated_at" "$f")
+            # someone touched the issue after the judge read it: leave it for tomorrow's run to judge again
+            now=$(gh api "repos/$REPO/issues/$n" --jq 'select(.state == "open") | .updated_at') || continue
+            [ -n "$now" ] && [ "$now" = "$seen" ] || { echo "issue $n changed since the judge read it: skipped"; continue; }
+            jq -r ".[$i].text" "$f" > settled.md
+            # close first: if that fails nothing else changes, and the next night tries again
+            gh api -X PATCH "repos/$REPO/issues/$n" -f state=closed -f state_reason=completed > /dev/null || continue
+            gh api "repos/$REPO/issues/$n/comments" -F body=@settled.md > /dev/null || echo "issue $n closed, receipt failed"
+            gh api -X DELETE "repos/$REPO/issues/$n/labels/siege:%20needs%20a%20look" > /dev/null 2>&1 || true
+          done
       - name: Post the verdict
         if: github.event_name == 'issues'
         run: |

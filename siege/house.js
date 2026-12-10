@@ -7,6 +7,9 @@
 // Appends one line per loop to DATA_DIR/attacks.jsonl as "the-house". If any loop needs a look, it writes
 // DATA_DIR/out/house_issue.md so the workflow can open one issue for a person to check. No AI: the loops come from a
 // seeded random generator, so any night can be replayed.
+// It also judges again every loop in the house's own open issues: once Past Forever and the second checker agree on all
+// of them, it writes DATA_DIR/out/settled.json so the workflow can close that issue with the new answer (a fixed gap
+// shouldn't sit open looking like work nobody did).
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -49,6 +52,46 @@ function issueShapes(issues) {
   return out;
 }
 
+// the programs in one issue body: each fenced block with a forever rule in it
+function programs(body) {
+  const out = [];
+  const re = /(```|~~~)[^\n]*\n([\s\S]*?)\n?\1/g;
+  let b;
+  while ((b = re.exec(String(body || "").replace(/\r/g, "")))) if (/forever:/.test(b[2])) out.push(b[2].trim());
+  return out;
+}
+
+const HOUSE_MARK = "siege/house.js";
+const HOUSE_AUTHOR = "github-actions[bot]";
+
+// both checkers gave the same answer: a "held" on a real claim. A rerun where a checker failed, couldn't read the loop,
+// or Past Forever still can't see the end is not agreement, so it never closes anything.
+const agrees = (j) => j.v === "held" && j.claim && j.claim.kind !== "cantsee";
+
+// the house's own open issues whose every loop the two checkers now agree on: [{number, updated_at, text}]
+function settled(issues, judgeFn) {
+  const done = [];
+  for (const is of issues || []) {
+    // the house's own issues only: opened by the workflow's bot AND carrying its mark. A contributor's attack is theirs.
+    if (is.user !== HOUSE_AUTHOR || !String(is.body || "").includes(HOUSE_MARK)) continue;
+    const srcs = programs(is.body);
+    if (!srcs.length) continue;
+    const answers = [];
+    let open = false;
+    for (const src of srcs) {
+      const j = judgeFn(src);
+      if (!agrees(j)) { open = true; break; }
+      answers.push({ src, engine: String(j.claim.text).slice(0, 300), why: j.why });
+    }
+    if (open) continue;
+    const text = ["Past Forever has caught up: the two checkers now agree on every loop in this issue, so the house is closing it.", ""];
+    for (const a of answers) text.push("~~~text", a.src, "~~~", "", "~~~text", "Past Forever:   " + a.engine, "~~~", "", a.why, "");
+    text.push("<sub>Automatic, from siege/house.js. No AI decides this.</sub>");
+    done.push({ number: is.number, updated_at: is.updated_at || "", text: text.join("\n") });
+  }
+  return done;
+}
+
 function main(args = process.argv.slice(2), judgeFn = judge) {
   const [dir, count, seed, issuesFile] = args;
   let issues = [];
@@ -73,8 +116,10 @@ function main(args = process.argv.slice(2), judgeFn = judge) {
     if (needsPerson(j.v) && !flagged.has(shape(src))) { flagged.add(shape(src)); looks.push({ rec, j }); }
   }
   if (looks.length) fs.writeFileSync(path.join(out, "house_issue.md"), houseIssue(looks, seed));
-  console.log(`the house ran ${count} loops, ${looks.length} need a look`);
+  const fixed = settled(issues, judgeFn);
+  if (fixed.length) fs.writeFileSync(path.join(out, "settled.json"), JSON.stringify(fixed));
+  console.log(`the house ran ${count} loops, ${looks.length} need a look, ${fixed.length} old find(s) now settled`);
 }
 
-module.exports = { generator, houseIssue, issueShapes, main };
+module.exports = { generator, houseIssue, issueShapes, programs, settled, main };
 if (require.main === module) main();

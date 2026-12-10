@@ -97,6 +97,40 @@ check("the house doesn't ask about a kind of loop an open issue already shows", 
   assert.ok(!/\d+ \^ x \+ \d+\nshow x\n/.test(asked), "the tower shape already has issue 9");
 });
 
+check("the house closes its own old find once the two checkers agree, and leaves contributors' and open ones alone", () => {
+  const { settled } = require("../siege/house.js");
+  const house = (n, prog, user = "github-actions[bot]") => ({ number: n, user, updated_at: "t" + n, body: "Attack 8: ...\n\n~~~text\n" + prog + "\n~~~\n\n~~~text\nPast Forever:   can't see the end\n~~~\n\n<sub>Automatic, from siege/house.js with seed 1.</sub>" });
+  const issues = [
+    house(128, "x = 2\nforever: x = x ^ x + 13\nshow x"),          // engine caught up
+    house(129, "x = 0\nforever: x = 2 ^ x + 3\nshow x"),           // still a gap
+    { number: 130, body: "### Your loop\n\n```text\nx = 2\nforever: x = x ^ x + 13\nshow x\n```" }, // a contributor's
+    house(131, "x = 2\nforever: x = x ^ x + 13\nshow x", "someone"),  // a contributor who pasted the house's mark
+    house(132, "x = 3\nforever: x = x ^ x + 5\nshow x"),           // a checker failed on the rerun
+    house(133, "x = 4\nforever: x = x ^ x + 7\nshow x"),           // Past Forever still can't see the end
+  ];
+  const judgeFn = (src) => /\+ 5/.test(src) ? { v: "unchecked", claim: { kind: "never", text: "never settles" }, why: "" }
+    : /\+ 7/.test(src) ? { v: "held", claim: { kind: "cantsee", text: "can't see the end" }, why: "" }
+    : /x \^ x/.test(src) ? { v: "held", claim: { kind: "never", text: "never settles" }, why: "Both say never settles." }
+    : { v: "see", claim: { kind: "cantsee", text: "can't see the end" }, why: "" };
+  const done = settled(issues, judgeFn);
+  assert.deepStrictEqual(done.map((d) => d.number), [128]);
+  assert.strictEqual(done[0].updated_at, "t128");
+  assert.match(done[0].text, /Past Forever:   never settles/);
+  assert.ok(!/#\d/.test(done[0].text), done[0].text);
+});
+
+check("a night run writes settled.json for a fixed house find", () => {
+  const dir = path.join(tmp, "house-settled");
+  fs.mkdirSync(dir, { recursive: true });
+  const issues = path.join(tmp, "issues-settled.json");
+  fs.writeFileSync(issues, JSON.stringify([{ number: 7, user: "github-actions[bot]", body: "~~~text\nx = 2\nforever: x = x ^ x + 13\nshow x\n~~~\n<sub>Automatic, from siege/house.js with seed 1.</sub>" }]));
+  const log = console.log;
+  console.log = () => {};
+  try { houseMain([dir, "2", "4", issues], () => ({ v: "held", claim: { kind: "never", text: "never settles" }, py: { says: "never", detail: "" }, why: "" })); } finally { console.log = log; }
+  const s = JSON.parse(fs.readFileSync(path.join(dir, "out", "settled.json"), "utf8"));
+  assert.deepStrictEqual(s.map((d) => d.number), [7]);
+});
+
 check("anything outside its small language is unsupported, never guessed", () => {
   assert.strictEqual(py("x = 3\ny = 2\nshow x\n").says, "unsupported");
   assert.strictEqual(py("x = 1\nforever: x = 1 / (x + 3)\nshow x\n").says, "unsupported");
