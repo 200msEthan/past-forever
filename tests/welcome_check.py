@@ -77,9 +77,21 @@ def test_the_hello_promises_no_reply_it_cannot_keep():
     assert "on its way" not in FLOW
 
 
+def test_our_own_pull_requests_do_not_wake_the_sweep():
+    # CH 12-10: every push to one of our own pull requests started codeql, which woke this sweep for nothing (it
+    # skips the owner and bots). Only those branches are left out: a fork's pull request still wakes it right away.
+    trig = FLOW.split("\non:\n", 1)[1].split("\n\n", 1)[0]
+    run = trig.split("  workflow_run:\n", 1)[1].split("\n  schedule:", 1)[0]
+    assert "workflows: [codeql]" in run and "types: [requested]" in run
+    keys = [x.strip() for x in run.splitlines() if x.strip() and not x.strip().startswith("#")]  # live lines only
+    assert 'branches-ignore: ["claude/**", "dependabot/**"]' in keys
+    assert not any(k.startswith("branches:") for k in keys)  # an allow-list would drop forks' pull requests
+
+
 if __name__ == "__main__":
     test_first_issue_hello_asks_once()
     test_only_fresh_merges_are_thanked()
     test_a_coderabbit_review_skips_the_first_pr_hello()
     test_the_hello_promises_no_reply_it_cannot_keep()
+    test_our_own_pull_requests_do_not_wake_the_sweep()
     print("welcome check: ok")
