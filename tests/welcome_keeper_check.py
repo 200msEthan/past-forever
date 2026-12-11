@@ -1,0 +1,233 @@
+"""Offline checks for .github/welcome_keeper.py: made-up issues and pages, no network. Runs under pytest or on its own
+(python3 tests/welcome_keeper_check.py)."""
+import importlib.util
+from pathlib import Path
+
+spec = importlib.util.spec_from_file_location(
+    "welcome_keeper", Path(__file__).resolve().parent.parent / ".github" / "welcome_keeper.py")
+wk = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(wk)
+
+REPO = "someone/thing"
+
+
+def issue(n, *labels, assignees=(), state="open", pr=False):
+    i = {"number": n, "title": f"Issue {n}", "html_url": f"https://github.com/{REPO}/issues/{n}", "state": state,
+         "labels": [{"name": lb} for lb in labels], "assignees": [{"login": a} for a in assignees]}
+    if pr:
+        i["pull_request"] = {}
+    return i
+
+
+def test_grab_offers_only_open_untaken_starters_good_first_first():
+    picked = wk.pick_grab([
+        issue(1, "help wanted"),
+        issue(2, "good first issue", "difficulty: easy"),
+        issue(3, "good first issue", assignees=["alice"]),      # taken
+        issue(4, "good first issue", state="closed"),           # done
+        issue(5, "help wanted", "help wanted: robot"),          # a robot seat, not a starter
+        issue(8, "good first issue", "help wanted: robot"),     # a robot seat even when also marked good first
+        issue(6, "good first issue", pr=True),                   # a pull request
+        issue(7, "enhancement"),                                 # not offered
+    ])
+    assert [i["number"] for i in picked] == [2, 1]
+    text = wk.grab_lines(picked, REPO)
+    assert "[Issue 2](https://github.com/someone/thing/issues/2) (easy)" in text
+
+
+def test_a_claim_in_a_comment_or_an_open_pr_takes_an_issue_off_the_shelf():
+    asks = [{"user": {"login": "mohamed", "type": "User"},
+             "body": "Hi, I'd like to take this one if it's still free."}]
+    chat = [{"user": {"login": "bob", "type": "User"}, "body": "Does this also cover negative numbers?"}]
+    assert wk.claimed(asks, "owner") and not wk.claimed(chat, "owner")
+    assert wk.claimed([{"user": {"login": "owner", "type": "User"}, "body": "It's yours, @sam."}], "owner")
+    assert wk.pr_refs([{"title": "feat: trace", "body": "Fixes #5. Closes https://github.com/x/y/issues/9"}], "x/y") == {5, 9}
+    assert wk.pr_refs([{"title": "t", "body": "Closes https://github.com/other/p/issues/9"}], "x/y") == set()
+    assert wk.pr_refs([{"title": "t", "body": "Answers points 3 to 5 from #151"}], "x/y") == set()  # a mention only
+    freed = asks + [{"user": {"login": "github-actions[bot]", "type": "Bot"},
+                     "body": "No pull request here for 10 days, so this one is open to everyone again."}]
+    assert not wk.claimed(freed, "owner")                       # handed back by the stale-claims robot
+    assert wk.claimed(freed + asks, "owner")                     # and claimed again after that
+    shelf = [issue(5, "good first issue"), issue(9, "good first issue"), issue(2, "good first issue")]
+    assert [i["number"] for i in wk.pick_grab(shelf, taken=lambda i: i["number"] in {5, 9})] == [2]
+
+
+def test_an_empty_shelf_asks_for_ideas_instead_of_showing_nothing():
+    assert "Post it in Ideas" in wk.grab_lines([], REPO)
+
+
+def test_a_template_asking_for_an_unknown_fact_fails_loudly():
+    try:
+        wk.render("hi {{nope}}", {})
+    except KeyError as e:
+        assert "nope" in str(e)
+    else:
+        raise AssertionError("an unknown placeholder must not be posted as is")
+    assert wk.render("v{{ release }}", {"release": "1"}) == "v1"
+    assert wk.wanted("{{a}} and {{ b }}") == {"a", "b"}
+
+
+def test_stale_links_are_taken_out_lines_dropped_and_words_kept():
+    md = ("Intro with [a closed thing](https://x.io/1) inside.\n"
+          "- [Grab this](https://x.io/1) (easy)\n"
+          "- [Still fine](https://x.io/2)\n"
+          "Bare https://x.io/1 too.")
+    out = wk.take_out(md, {"https://x.io/1"})
+    assert "Grab this" not in out                       # a list line built on a dead link goes
+    assert "Intro with a closed thing inside." in out   # a sentence keeps its words
+    assert "[Still fine](https://x.io/2)" in out
+    assert "https://x.io/1" not in out
+
+
+def test_only_the_exact_bad_link_goes_not_one_that_starts_the_same():
+    md = "- [twelve](https://x.io/issues/12)\n- [one two three](https://x.io/issues/123)"
+    assert wk.take_out(md, {"https://x.io/issues/12"}) == "- [one two three](https://x.io/issues/123)"
+
+
+def test_titles_other_people_wrote_render_as_words_not_links_or_pings():
+    t = wk.as_text("Fix [this](https://evil.example) for @bob <img src=x>")
+    assert wk.links(t) == []
+    assert "@bob" not in t and "\\<img" in t
+
+
+def test_a_hiccup_never_brings_back_a_link_that_was_broken_last_time():
+    url = "https://x.io/gone"
+    assert wk.settle(wk.UNKNOWN, url, f"- Discussion 1: {url} (it answers 404)")   # stays out, report stays open
+    assert wk.settle(wk.UNKNOWN, url, "") is None                                   # never seen broken: keep it
+    assert wk.settle(None, url, f"{url}") is None                                   # checked fine: back it comes
+    assert wk.settle("it answers 404", url, "") == "it answers 404"
+
+
+def test_reading_past_the_page_limit_stops_instead_of_guessing():
+    calls = []
+    real = wk.gh
+    wk.gh = lambda path: calls.append(path) or [{}] * 100
+    try:
+        list(wk.pages("repos/x/y/issues/1/comments", limit=2))
+    except wk.Truncated:
+        pass
+    else:
+        raise AssertionError("a full last page means there may be more: never treat it as the whole list")
+    finally:
+        wk.gh = real
+    assert len(calls) == 2
+
+
+class _Swap:
+    """Swap module functions for fakes inside a with block (no network)."""
+    def __init__(self, **fakes):
+        self.fakes, self.old = fakes, {}
+
+    def __enter__(self):
+        for k, v in self.fakes.items():
+            self.old[k] = getattr(wk, k)
+            setattr(wk, k, v)
+
+    def __exit__(self, *a):
+        for k, v in self.old.items():
+            setattr(wk, k, v)
+
+
+def test_a_closed_issue_here_is_stale_but_a_closed_report_elsewhere_is_history():
+    closed = {"state": "closed", "state_reason": "completed"}
+    with _Swap(gh_or_none=lambda path: closed):
+        assert "closed" in wk.check_link("https://github.com/x/y/issues/5", "x/y")
+        assert wk.check_link("https://github.com/other/p/issues/335", "x/y") is None
+    with _Swap(gh_or_none=lambda path: None):
+        assert "doesn't exist" in wk.check_link("https://github.com/other/p/issues/335", "x/y")
+
+
+def test_outside_contributors_skip_the_owner_and_bots_and_read_deep():
+    seen = {}
+
+    def fake_pages(path, limit=10):
+        seen["limit"] = limit
+        return [{"merged_at": "2026-12-01T00:00:00Z", "user": {"login": "x", "type": "User"}},
+                {"merged_at": "2026-12-02T00:00:00Z", "user": {"login": "bot[bot]", "type": "Bot"}},
+                {"merged_at": None, "user": {"login": "carol", "type": "User"}},
+                {"merged_at": "2026-12-03T00:00:00Z", "user": {"login": "dana", "type": "User"},
+                 "title": "feat: a thing (#3)", "html_url": "u"}]
+    with _Swap(pages=fake_pages):
+        f = wk.Facts("x/y", {})
+        assert f.f_contributors() == "1 person"
+        assert "[dana]" in f.f_newest_contributor() and "a thing" in f.f_newest_contributor()
+    assert seen["limit"] >= 30
+
+
+def test_the_first_report_makes_its_label_then_the_issue():
+    calls = []
+
+    def fake_gh(*args, data=None):
+        calls.append((args, data))
+        if args[0].endswith("/labels"):
+            raise wk.subprocess.CalledProcessError(1, "gh", stderr="already_exists")
+        return {}
+    with _Swap(gh=fake_gh, pages=lambda path, limit=10: []):
+        wk.report("x/y", ["Discussion 1: https://x.io/gone (it answers 404)"], dry=False)
+    paths = [a[0] for a, _ in calls]
+    assert paths == ["repos/x/y/labels", "repos/x/y/issues"]          # label first; "already there" is fine
+    assert calls[1][1]["labels"] == ["welcome-keeper"] and calls[1][1]["assignees"] == ["x"]
+    calls.clear()
+    with _Swap(gh=fake_gh, pages=lambda path, limit=10: []):
+        wk.report("x/y", [], dry=False, unsure=True)
+    assert calls == []                                                  # nothing to close, nothing posted
+
+
+def test_links_finds_markdown_and_bare_urls_once():
+    md = "See [a](https://a.io/x). Also https://b.io/y, and [a again](https://a.io/x)."
+    assert wk.links(md) == ["https://a.io/x", "https://b.io/y"]
+
+
+def test_pr_titles_read_as_plain_words():
+    assert wk.plain_title("feat(lib): add lcm to stdlib (#52)") == "add lcm to stdlib"
+    assert wk.plain_title("Fix detection of skipped Node.js tests") == "fix detection of skipped Node.js tests"
+    assert wk.plain_title("README in French") == "README in French"
+
+
+def test_cases_tally_and_breakers_come_from_the_repo_files():
+    assert wk.cases_tally("x\n**Open 2 · Reproduced 1 · Resolved 0 · Confirmed 0**\n") == \
+        "Open 2 · Reproduced 1 · Resolved 0 · Confirmed 0"
+    hall = ("## Finds\n([fix](u))\n## Breakers\n1. A ([fix](u1))\n2. Not a break ([the record](u2))\n"
+            "3. B ([fix](u3))\n## Later\n([fix](u4))")
+    assert wk.breakers(hall) == 2
+    assert wk.word(8) == "eight"
+
+
+def test_fresh_catch_line_shows_the_record_to_beat_or_the_winner():
+    body = ("<!-- fresh-catch: 2026-12-11-1 -->\n**9, 18, 27, 36, 45, 54, 63, 71, 72, 81, 90, 99, ...**\n"
+            "in fewer than **37 tokens**, the length")
+    i = {"title": "Fresh Catch 2026-12-11-1", "html_url": "https://github.com/x/y/issues/155", "body": body}
+    line = wk.fresh_catch_line(i, {}, REPO)
+    assert "9, 18, 27, 36, 45, 54, 63, 71, 72, 81, ..." in line and "90" not in line
+    assert "the robot's 37 tokens" in line and "Be the first" in line
+    won = wk.fresh_catch_line(i, {"2026-12-11-1": {"tokens": 30, "login": "bob", "url": "u"}}, REPO)
+    assert "30 tokens, by [bob](u)" in won and "Be the first" not in won
+    assert "no challenge is open" in wk.fresh_catch_line(None, {}, REPO)
+
+
+def test_a13_line_reads_the_newest_hunt_status():
+    bot = {"login": "night-clerk-bite[bot]", "type": "Bot"}
+    old = {"user": bot, "body": '<!-- hunt-status:{"chunks_done":1,"chunks":10,"cleared_to":5,"state":"running"} -->'}
+    new = {"user": bot, "body": '<!-- hunt-status:{"chunks_done":438,"chunks":2463,"cleared_to":19010709825264,"state":"running"} -->'}
+    fake = {"user": {"login": "mallory", "type": "User"},
+            "body": '<!-- hunt-status:{"chunks_done":2463,"chunks":2463,"cleared_to":1,"state":"done"} -->'}
+    broken = {"user": bot, "body": "<!-- hunt-status:{} -->"}
+    line = wk.a13_line([old, new, fake, broken], "https://github.com/x/y/issues/127")
+    assert "438 of 2,463 chunks done, no a(13) below 19,010,709,825,264 yet" in line   # only the hunt's own robot
+    assert "live log" in wk.a13_line([fake, broken], "u")                               # nothing trusted: plain link
+
+
+def test_siege_line_says_plainly_when_only_the_house_robot_attacked():
+    bot = {"login": "night-clerk-bite[bot]", "type": "Bot"}
+    issues = [{"user": bot, "labels": [{"name": "siege"}, {"name": "siege: held"}]},
+              {"user": bot, "labels": [{"name": "siege"}, {"name": "siege: needs a look"}]}]
+    assert "2 attacks so far (1 held, 1 needed a look), all from my own robot" in wk.siege_line(issues, REPO)
+    issues.append({"user": {"login": "alice", "type": "User"}, "labels": [{"name": "siege: held"}]})
+    assert "from 1 person and my robot" in wk.siege_line(issues, REPO)
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            fn()
+            print("ok", name)
