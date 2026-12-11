@@ -7,7 +7,7 @@ const os = require("os");
 const path = require("path");
 const { execFileSync } = require("child_process");
 const { programFromIssue, aiFromIssue, handsFromIssue, HANDS, verdict, engineClaim, judge, sameDigits } = require("../siege/attack.js");
-const { summarize, board, card } = require("../siege/board.js");
+const { summarize, board, card, MIN_TEXT, SHOWN } = require("../siege/board.js");
 const { generator, houseIssue, main: houseMain } = require("../siege/house.js");
 
 let n = 0;
@@ -369,6 +369,47 @@ check("bare hands and with tools: the form's answer is read, recorded only for A
     assert.ok(svg.includes("AI, bare hands") && svg.includes("AI, with tools") && svg.includes("AI, didn&quot;t say".replace("&quot;", "'")) && svg.includes("Bare hands:"));
   }
   assert.ok(board(s, [], true).includes("50%  (1 of 2)"));
+});
+
+check("no word on either board is under 12 px where README shows it, and none runs off the edge", () => {
+  // CH 12-11: "no one should have to squint". The wide board shows at 800 px (half its 1600), the phone one at
+  // about 358 px. Before this, table headers, sublabels and the footer drew at 8 to 9 px.
+  const long = "x".repeat(40);
+  const recs = [];
+  for (let i = 1; i <= 9; i++) {
+    recs.push({ n: 900 + i, who: `attacker-number-${i}-with-a-long-login`, ai: `${long}-${i}`, aiBy: "attacker", hands: i % 2 ? "bare" : "tools",
+      src: "forever: x = 100000 × x × x + 123456789 + 7 ^ x", verdict: i % 3 ? "held" : "see", engine: "…" + "8".repeat(60) });
+  }
+  // CodeRabbit on PR 184: 100 attackers naming one AI, and one person with 100 attacks, 100 flagged
+  for (let i = 0; i < 100; i++) {
+    recs.push({ n: 2000 + i, who: `crowd-${i}`, ai: "Shared Model", aiBy: "attacker", hands: "bare", src: "x = 1", verdict: "held", engine: "…1" });
+    recs.push({ n: 3000 + i, who: "the-same-very-long-login-x", ai: `${long}-1`, aiBy: "attacker", hands: "bare", src: "x = 1", verdict: "see", engine: "…1" });
+  }
+  const s = summarize(recs, { count: 12345, days: 12345 });
+  for (const [wide, name] of [[true, "wide"], [false, "phone"]]) {
+    const svg = board(s, recs, wide);
+    const W = Number(svg.match(/viewBox="0 0 (\d+)/)[1]);
+    let texts = 0;
+    const boxes = [];
+    for (const m of svg.matchAll(/<text x="([\d.]+)" y="[\d.]+" font-size="([\d.]+)" fill="[^"]*" ?([^>]*)>([^<]*)<\/text>/g)) {
+      const [, x, size, extra, body] = m;
+      const shown = Number(size) * SHOWN[name];
+      assert.ok(shown >= 12, `${name}: "${body}" is ${shown.toFixed(1)} px on screen`);
+      // DejaVu Sans Mono: every character is 0.602 of the font size wide
+      const w = [...body.replace(/&[a-z]+;/g, "x")].length * 0.602 * Number(size);
+      const left = /anchor="end"/.test(extra) ? x - w : /anchor="middle"/.test(extra) ? x - w / 2 : Number(x);
+      assert.ok(left >= 20 && left + w <= W - 20, `${name}: "${body}" runs off the edge (${Math.round(left)} to ${Math.round(left + w)} of ${W})`);
+      boxes.push({ y: Number(m[0].match(/ y="([\d.]+)"/)[1]), size: Number(size), left, right: left + w, body });
+      texts++;
+    }
+    // two words on the same line never touch
+    for (const a of boxes) for (const b of boxes) {
+      if (a === b || a.left > b.left || Math.abs(a.y - b.y) >= Math.min(a.size, b.size) * 0.8) continue;
+      assert.ok(a.right + 4 <= b.left || (a.left === b.left && a.body === b.body), `${name}: "${a.body}" runs into "${b.body}"`);
+    }
+    assert.ok(texts > 40, `${name}: only ${texts} words found`);
+  }
+  assert.deepStrictEqual(MIN_TEXT, { wide: 24, phone: 27 });
 });
 
 fs.rmSync(tmp, { recursive: true, force: true });

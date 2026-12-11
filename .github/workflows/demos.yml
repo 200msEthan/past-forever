@@ -1,5 +1,5 @@
 name: fresh demos
-# Re-records the README's playground GIF (media/playground.gif) from the real playground,
+# Re-records the README's playground GIFs (media/playground.gif, and media/playground-phone.gif for phones) from the real playground,
 # so the picture never goes stale. On a release (or by hand) it opens a pull request with
 # the new GIF for connabyss to look at; it never merges. On a pull request that touches
 # the recorder it only records and uploads the GIF to check it works. No AI, no API key.
@@ -52,11 +52,17 @@ jobs:
           python3 page/build.py
           node media/recorder/rec.js 760 1
           python3 media/recorder/make_gif.py
+          # the phone version: README swaps it in under 700 px, where the 760 one would shrink its text to 4 px
+          rm -rf media/recorder/frames
+          node media/recorder/rec.js 358 1
+          python3 media/recorder/make_gif.py media/playground-phone.gif
       - name: Upload the GIF to look at
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: playground-gif
-          path: media/playground.gif
+          path: |
+            media/playground.gif
+            media/playground-phone.gif
 
   publish:
     # Separate job: only this one can write, and it runs no page code or installs.
@@ -98,7 +104,7 @@ jobs:
           BOTS_APP: ${{ steps.app.outputs.token != '' }}
           TAG: ${{ github.event.release.tag_name || 'by hand' }}
         run: |
-          git diff --quiet -- media/playground.gif && { echo "GIF unchanged."; exit 0; }
+          git diff --quiet -- media/playground.gif media/playground-phone.gif && { echo "GIFs unchanged."; exit 0; }
           branch="demos/refresh-${GITHUB_RUN_ID}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -122,7 +128,7 @@ jobs:
             echo "A PR for $branch was closed; not touching it."; exit 0
           fi
           git checkout -B "$branch"
-          git add media/playground.gif
+          git add media/playground.gif media/playground-phone.gif
           git commit -m "docs: re-record the playground GIF ($TAG)"
           git push --force origin "$branch"  # this run's own branch, so a rerun can redo it
           if [ -n "$existing" ]; then  # opened before the app: the app's push starts its checks

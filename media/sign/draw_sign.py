@@ -14,8 +14,11 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = Path(__file__).resolve().parent
-W, H = 1600, 1000                 # drawn at this size, saved at 1200 x 750
-SX, SY, SW, SH = 150, 110, 1300, 780  # the sign plate
+W, H = 1600, 1190                 # drawn at this size, saved at 1200 x 892
+SX, SY, SW, SH = 150, 110, 1300, 970  # the sign plate
+# The README shows it 480 wide on a computer and about 358 on a phone (0.22 of this canvas), so every word is
+# at least 56 px here: 12 px or more on a phone (CH 12-11: "no one should have to squint").
+SMALL = 56
 
 
 def font(name, size):
@@ -76,15 +79,6 @@ def text_mask(txt, f, xy, anchor="mm", spacing=0, size=(W, H)):
             dr.text((x, xy[1]), ch, font=f, fill=255, anchor="l" + anchor[1])
             x += cw + spacing
     return mask_from(d, size)
-
-
-def fit_font(name, txt, max_w, size):
-    while size > 10:
-        f = font(name, size)
-        if f.getlength(txt) <= max_w:
-            return f
-        size -= 2
-    return font(name, size)
 
 
 def wall():
@@ -179,9 +173,12 @@ def cards(img, txt, x, y, w, h, cw, seed):
 
 def dymo(img, txt, x, y, max_w, seed):
     """Embossed label tape: black plastic, raised letters gone mint, stuck on a little crooked."""
-    f = fit_font(OSWALD, txt, max_w - 50, 34)
-    tw = int(f.getlength(txt) + len(txt) * 4 + 44)
-    th = 58
+    f = font(OSWALD, SMALL)  # never smaller than the floor: a name too long for the tape is cut short instead
+    width = lambda t: f.getlength(t) + len(t) * 4 + 44
+    while len(txt) > 4 and width(txt) > max_w:
+        txt = txt[:-2].rstrip() + "…"
+    tw = int(width(txt))
+    th = int(f.size * 1.5)
     tape = Image.new("L", (tw, th), 0)
     ImageDraw.Draw(tape).rectangle([0, 0, tw - 1, th - 1], fill=255)
     letters = Image.new("L", (tw, th), 0)
@@ -257,30 +254,35 @@ def paint(stats):
         lay(img, m * (ink_wear < wear), color)
 
     ink(text_mask("PAST FOREVER", font(OSWALD, 104), (W / 2, SY + 103), spacing=14), rgb("#d6f6e4"))
-    ink(text_mask("THIS ENGINE HAS GONE", font(OSWALD, 52), (W / 2, SY + 240), spacing=6), rgb("#a9dcc4"))
+    ink(text_mask("THIS ENGINE HAS GONE", font(OSWALD, 62), (W / 2, SY + 240), spacing=6), rgb("#a9dcc4"))
 
     n = "-" if days is None else str(days)
     cw, ch = 132, 210
     sw = len(n) * cw + (len(n) - 1) * 10 + 60
     cards(img, n, (W - sw) / 2, SY + 290, sw, ch, cw, 100)
-    ink(text_mask("DAYS WITHOUT BEING BROKEN", font(OSWALD, 52), (W / 2, SY + 548), spacing=6), rgb("#a9dcc4"))
+    ink(text_mask("DAYS WITHOUT BEING BROKEN", font(OSWALD, 62), (W / 2, SY + 552), spacing=6), rgb("#a9dcc4"))
 
-    # bottom row: ruled boxes, like the old plant signs
-    y0, y1 = SY + 598, SY + SH - 48
+    # bottom: ruled boxes, like the old plant signs. Two boxes of tin cards, then the name on its own line
+    y0, mid, y1 = SY + 604, SY + 808, SY + SH - 40
+    small = font(OSWALD, SMALL)
+    col = int(SX + 96 + small.getlength("BEST PREVIOUS RECORD") + 3 * 20 + 44)  # the divider clears the longest label
     rule = mask_from(lambda d: (d.line([(SX + 30, y0), (SX + SW - 30, y0)], fill=255, width=4),
-                                d.line([(SX + 470, y0), (SX + 470, y1)], fill=255, width=4),
-                                d.line([(SX + 760, y0), (SX + 760, y1)], fill=255, width=4)))
+                                d.line([(col, y0), (col, mid)], fill=255, width=4),
+                                d.line([(SX + 30, mid), (SX + SW - 30, mid)], fill=255, width=4)))
     ink(rule, rgb("#6fae94"))
-    small = font(OSWALD, 25)
-    ink(text_mask("BEST PREVIOUS RECORD", small, (SX + 124, y0 + 30), anchor="lm", spacing=3), rgb("#a9dcc4"))
-    ink(text_mask("TIMES BROKEN", small, (SX + 494, y0 + 30), anchor="lm", spacing=3), rgb("#a9dcc4"))
-    ink(text_mask("LAST BROKEN BY", small, (SX + 784, y0 + 30), anchor="lm", spacing=3), rgb("#a9dcc4"))
+    ink(text_mask("BEST PREVIOUS RECORD", small, (SX + 96, y0 + 46), anchor="lm", spacing=3), rgb("#a9dcc4"))
+    ink(text_mask("TIMES BROKEN", small, (col + 34, y0 + 46), anchor="lm", spacing=3), rgb("#a9dcc4"))
+    cw, chh = 70, 112
     rec = "-" if record is None else str(record)
-    cards(img, rec, SX + 124, y0 + 52, len(rec) * 54 + (len(rec) - 1) * 10 + 34, 82, 54, 300)
-    ink(text_mask("DAYS", font(OSWALD, 34), (SX + 124 + len(rec) * 64 + 54, y0 + 95), anchor="lm", spacing=3), rgb("#a9dcc4"))
+    rw = len(rec) * cw + (len(rec) - 1) * 10 + 34
+    cards(img, rec, SX + 96, y0 + 82, rw, chh, cw, 300)
+    ink(text_mask("DAYS", small, (SX + 96 + rw + 24, y0 + 82 + chh / 2), anchor="lm", spacing=3), rgb("#a9dcc4"))
     cnt = str(count)
-    cards(img, cnt, SX + 494, y0 + 52, len(cnt) * 54 + (len(cnt) - 1) * 10 + 34, 82, 54, 400)
-    dymo(img, last or "NOBODY YET", SX + 784, y0 + 66, SW - 784 - 110, 500)
+    cards(img, cnt, col + 34, y0 + 82, len(cnt) * cw + (len(cnt) - 1) * 10 + 34, chh, cw, 400)
+    label = "LAST BROKEN BY"
+    ink(text_mask(label, small, (SX + 96, (mid + y1) / 2), anchor="lm", spacing=3), rgb("#a9dcc4"))
+    lx = int(SX + 96 + small.getlength(label) + 3 * len(label) + 40)
+    dymo(img, last or "NOBODY YET", lx, int((mid + y1) / 2 - SMALL * 0.85), SX + SW - 70 - lx, 500)
 
     # wear: chipped enamel at the edges and around the bolts, grime, rust runs
     edge_d = blur(em, 14)
@@ -322,7 +324,7 @@ def paint(stats):
     img *= np.asarray([0.95, 1.0, 0.98], np.float32)
     img += (np.random.default_rng(14).normal(0, 0.012, (H, W)).astype(np.float32))[..., None]
     out = Image.fromarray(np.clip(img * 255, 0, 255).astype(np.uint8))
-    return out.resize((1200, 750), Image.LANCZOS)
+    return out.resize((1200, round(1200 * H / W)), Image.LANCZOS)
 
 
 def main():

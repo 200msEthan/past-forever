@@ -1,7 +1,7 @@
 """Draws the step-by-step pictures in the README and the guides, in the playground's "Black sun" colors
 (dark green grid, mint, thin magenta and cyan fringes, JetBrains Mono):
 
-    python3 media/recorder/steps_gif.py      writes media/hero.gif (5 squared forever), media/tower.gif (a tower
+    python3 media/recorder/steps_gif.py      writes media/hero.gif (5 squared forever, and hero-phone.gif laid out for a phone), media/tower.gif (a tower
                                              of 3s) and media/seventh.png (1/7 both ways)
 
 Every number is worked out here with plain Python integers, not typed in: the mint digits are the ones that already
@@ -17,7 +17,7 @@ FONTS = MEDIA / "fonts"
 S = 2  # drawn at twice the size, then shrunk, for smooth edges
 
 BASE, GRID = np.array([12, 44, 31], np.float32), np.array([62, 124, 100], np.float32)
-MINT, HI, CODE, DIM, FAINT = (196, 238, 214), (236, 255, 244), (150, 214, 184), (120, 178, 152), (82, 128, 108)
+MINT, HI, CODE, DIM, FAINT = (196, 238, 214), (236, 255, 244), (150, 214, 184), (120, 178, 152), (106, 162, 138)  # FAINT: 5.4:1 on the brightest ground, AA
 CYAN, MAG = (40, 214, 226), (222, 40, 120)
 LIT = (130, 246, 192)  # a frozen digit: the wheels' glowing mint
 
@@ -79,8 +79,12 @@ def frozen(shown, ending):
     return k
 
 
-def steps_frames(code, caption, rows, ending, last_line, width=560, height=495, hold=4200, step_ms=800, numx=450):
-    """One frame per new row, a short flash on the digits that just froze, then the ending and a long hold."""
+def steps_frames(code, caption, rows, ending, last_line, width=560, height=495, hold=4200, step_ms=800, numx=450,
+                 phone=False):
+    """One frame per new row, a short flash on the digits that just froze, then the ending and a long hold.
+    phone=True lays it out 358 wide, shown 1:1 on a phone, so no text is under 12 px there."""
+    if phone:
+        return phone_frames(code, caption, rows, ending, last_line, hold, step_ms)
     W, H = width * S, height * S
     bg = ground(W, H)
     panel(bg, (24, 22, width - 24, 84))
@@ -118,6 +122,71 @@ def steps_frames(code, caption, rows, ending, last_line, width=560, height=495, 
     return frames
 
 
+PHONE_W = 358  # GitHub's README column on a phone
+
+
+def wrap(text, f, width):
+    """Breaks text at spaces so each line fits width (in drawn pixels)."""
+    lines, cur = [], ""
+    for w in text.split():
+        t = (cur + " " + w).strip()
+        if cur and f.getlength(t) > width:
+            lines.append(cur)
+            cur = w
+        else:
+            cur = t
+    return lines + [cur] if cur else lines
+
+
+def phone_frames(code, caption, rows, ending, last_line, hold, step_ms):
+    """The same steps, laid out for a phone: every font 12 px or more at 1:1, long lines wrapped."""
+    width, pad = PHONE_W, 14
+    fc, fcb, fs, fn, fnb = font(False, 14), font(True, 14), font(False, 12), font(False, 13), font(True, 13)
+    fcap, fcapb, fend = font(False, 13), font(True, 13), font(True, 15)
+    top, gap = 128, 24
+    end_y = top + len(rows) * gap + 6
+    last = wrap(last_line, fcapb, (width - 2 * pad) * S)
+    height = end_y + 46 + 19 * len(last) + 12
+    W, H = width * S, height * S
+    bg = ground(W, H)
+    panel(bg, (pad, 14, width - pad, 70), 12)
+    size_w = max(fs.getlength(sz) for _l, _s, sz in rows) / S
+    numx = width - pad - size_w - 10
+    frames = []
+
+    def draw(n_rows, flash, show_end):
+        img = bg.copy()
+        glow = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        d, g = ImageDraw.Draw(img), ImageDraw.Draw(glow)
+        runs(d, g, (pad + 14) * S, 23 * S, [(code[0], HI, True, False)], fc, fcb)
+        runs(d, g, (pad + 14) * S, 43 * S, [("forever:", CYAN, True, False), (" " + code[1], HI, True, False)], fc, fcb)
+        runs(d, g, pad * S, 82 * S, [(caption[0].strip(), DIM, False, False)], fcap, fcapb)
+        runs(d, g, pad * S, 101 * S, [(caption[1], LIT, True, True), (caption[2], DIM, False, False)], fcap, fcapb)
+        for i, (label, shown, size) in enumerate(rows[:n_rows]):
+            y = (top + i * gap) * S
+            d.text((pad * S, y + 1 * S), label, font=fs, fill=FAINT + (255,))
+            k = frozen(shown.lstrip("…"), ending)
+            head, tail = shown[:len(shown) - k], shown[len(shown) - k:]
+            lit = LIT if not (flash and i == n_rows - 1) else HI
+            runs(d, g, numx * S, y, [(head, FAINT, False, False), (tail, lit, True, True)], fn, fnb, right=True)
+            d.text(((numx + 10) * S, y + 1 * S), size, font=fs, fill=FAINT + (255,))
+        if show_end:
+            y = end_y * S
+            d.line([pad * S, y, (width - pad) * S, y], fill=MINT + (50,), width=S)
+            runs(d, g, (width - pad) * S, y + 12 * S, [("after forever:  ", DIM, False, False),
+                                                      ("…" + ending[-12:], LIT, True, True)], fcap, fend, right=True)
+            for j, line in enumerate(last):
+                d.text((pad * S, y + (44 + 19 * j) * S), line, font=fcapb, fill=HI + (255,))
+        return finish(img, glow).resize((width, height), Image.LANCZOS).convert("RGB")
+
+    frames.append((draw(0, False, False), 900))
+    for n in range(1, len(rows) + 1):
+        frames.append((draw(n, True, False), 160))
+        frames.append((draw(n, False, False), step_ms))
+    frames.append((draw(len(rows), False, True), hold))
+    return frames
+
+
 def save_gif(frames, out):
     sample = Image.new("RGB", (frames[0][0].width, frames[0][0].height * 3))
     for i, k in enumerate((0, len(frames) // 2, -1)):
@@ -132,7 +201,7 @@ def short(s, n=21):
     return s if len(s) <= n else "…" + s[-(n - 1):]
 
 
-def hero():
+def hero(phone=False):
     K = 200
     x, rows = 5, []
     labels = ["start"] + [f"step {i}" for i in range(1, 9)]
@@ -147,7 +216,7 @@ def hero():
         e = y
     ending = str(e)
     return steps_frames(("x = 5", "x = x × x"), ("Square it forever. ", "Mint digits", " never change again."), rows, ending,
-                        "Past Forever tells you the ending without waiting forever.")
+                        "Past Forever tells you the ending without waiting forever.", phone=phone)
 
 
 def tower():
@@ -205,5 +274,6 @@ def seventh(out):
 
 if __name__ == "__main__":
     save_gif(hero(), MEDIA / "hero.gif")
+    save_gif(hero(phone=True), MEDIA / "hero-phone.gif")
     save_gif(tower(), MEDIA / "tower.gif")
     seventh(MEDIA / "seventh.png")

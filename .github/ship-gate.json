@@ -44,6 +44,20 @@
   },
   "crowd_words": 70,
   "min_font_px": 12,
-  "min_image_text_px": 7,
-  "ignore": []
+  "min_image_text_px": 9,
+  "ignore": [
+    {
+      "page": "README",
+      "check": "contrast",
+      "match": "playground-phone.gif",
+      "why": "OCR misreads text on the steel texture. The real colors are the playground's own: dim labels #7fb39b on the #0d241b panel = 6.9:1, keys and code brighter still; the desktop playground.gif gets the same false read on main."
+    },
+    {
+      "page": "README",
+      "check": "contrast",
+      "match": "hero-phone.gif",
+      "why": "OCR misreads glowing text on the grid. The words it names are the caption: #78b298 at 7.1:1 and the mint #82f6c0 at 13:1 on the darkest ground. The dim labels went from 3.6:1 to 5.4:1 in this PR (FAINT in media/recorder/steps_gif.py). The desktop hero.gif gets the same false read on main."
+    }
+  ],
+  "_why_min_image_text_px": "9 px is the OCR line height of 12 px text (measured 12-11: 12 px text reads 9 to 11.5). The old 7 let 9 px text through. CH 12-11: no one should have to squint."
 }

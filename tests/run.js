@@ -732,6 +732,21 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   let gce = 13 + (gif[10] & 0x80 ? 3 << ((gif[10] & 7) + 1) : 0);
   while (gif[gce] === 0x21 && gif[gce + 1] !== 0xf9) { gce += 2; while (gif[gce]) gce += gif[gce] + 1; gce += 1; }
   is(gif[gce] === 0x21 && gif[gce + 1] === 0xf9 && gif.readUInt16LE(gce + 4) * 10 >= 2000, true, 'media/playground.gif: frame 1 is the long hold on the finished screen');
+  // on a phone README shows pictures about 358 px wide: the 760 px GIF's text came out at 4 px there (12-11), so phones
+  // get their own recording, made at phone width, and README swaps it in
+  const phoneGif = fs.readFileSync(path.join(root, 'media', 'playground-phone.gif'));
+  is(phoneGif.readUInt16LE(6) <= 360, true, 'media/playground-phone.gif: recorded at phone width, so its text is not shrunk');
+  is(/<source media="\(max-width: 700px\)" srcset="[^"]*playground-phone\.gif"><img src="media\/playground\.gif"/.test(fs.readFileSync(path.join(root, 'README.md'), 'utf8')), true, 'README: phones get the phone GIF');
+  const heroPhone = fs.readFileSync(path.join(root, 'media', 'hero-phone.gif'));
+  is(heroPhone.readUInt16LE(6) <= 360, true, 'media/hero-phone.gif: laid out at phone width, so its text is not shrunk');
+  is(/<source media="\(max-width: 700px\)" srcset="[^"]*hero-phone\.gif"><img src="media\/hero\.gif" width="560"/.test(fs.readFileSync(path.join(root, 'README.md'), 'utf8')), true, 'README: phones get the phone hero, and desktop shows it 1:1 (560 wide)');
+  // the sign is drawn 1600 wide and shown about 358 wide on a phone: 56 px there is 12 px on the phone
+  // the Siege board's own checks (every word 12 px or more on screen, inside, never touching) run here too
+  const siegeRun = require('child_process').spawnSync(process.execPath, [path.join(root, 'tests', 'siege.js')], { encoding: 'utf8' });
+  is(siegeRun.status, 0, 'tests/siege.js passes: ' + (siegeRun.stderr || '').split('\n').find((l) => /Error/.test(l)));
+  const signSrc = fs.readFileSync(path.join(root, 'media', 'sign', 'draw_sign.py'), 'utf8');
+  const signSizes = [...signSrc.matchAll(/font\(OSWALD, (\d+)\)/g)].map((m) => +m[1]);
+  is(/^SMALL = (\d+)/m.exec(signSrc)[1] >= 56 && signSizes.every((n) => n >= 56), true, 'sign: every word at least 56 px on the 1600 px canvas (12 px on a phone)');
   // the README's first screen leads with the payoff: the loop and its answer come before any badge, picture or sign
   const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
   const firstPicture = Math.min(...['[![', '<img', '<p align'].map((t) => readme.indexOf(t)).filter((i) => i >= 0));

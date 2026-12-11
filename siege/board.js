@@ -22,7 +22,9 @@ const NONE = "no AI named";
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 const num = (n) => n.toLocaleString("en-US");
-const text = (x, y, s, size, fill, extra = "") => `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" ${extra}>${esc(s)}</text>`;
+const baseText = (x, y, s, size, fill, extra = "") => `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" ${extra}>${esc(s)}</text>`;
+
+const text = baseText;
 
 function grid(w, h, step) {
   let g = "";
@@ -33,7 +35,7 @@ function grid(w, h, step) {
 
 // The black sun: a dark disc with a ring of rays. One ray in five is magenta; the count sits in the middle.
 // label (optional) replaces the day count with any two lines, for the census: { top, big, color }
-function sun(cx, cy, r, days, label) {
+function sun(cx, cy, r, days, label, min = 0) {
   let rays = "";
   for (let k = 0; k < 60; k++) {
     const t = (k / 60) * 2 * Math.PI, len = 14 + (k % 3) * 9;
@@ -46,8 +48,8 @@ function sun(cx, cy, r, days, label) {
   const big = label ? label.big : days === null ? "never" : `${days} day${days === 1 ? "" : "s"}`;
   const top = label ? label.top : days === null ? "BROKEN" : "UNBROKEN";
   return halo + rays + `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#000" stroke="${C.mint}" stroke-width="3"/>` +
-    text(cx, cy - (label ? 38 : 14), top, (label && label.topSize) || 22, C.mint, 'text-anchor="middle" font-weight="bold"') +
-    text(cx, cy + (label ? 42 : 26), big, label && label.size || 34, label && label.color || C.white, 'text-anchor="middle" font-weight="bold"');
+    text(cx, cy - (label ? 38 : 14), top, Math.max(min, (label && label.topSize) || 22), C.mint, 'text-anchor="middle" font-weight="bold"') +
+    text(cx, cy + (label ? 42 : 26), big, Math.max(min, label && label.size || 34), label && label.color || C.white, 'text-anchor="middle" font-weight="bold"');
 }
 
 function summarize(attacks, sign) {
@@ -121,13 +123,21 @@ const MARK = { held: ["held", C.mint], held1: ["held", C.mint], look: ["LOOK", C
 const firstLine = (src) => src.split("\n").filter((l) => /forever:/.test(l))[0] || src.split("\n")[0] || "";
 const who = (w) => (w === HOUSE ? "the house" : "@" + w);
 
+// The smallest text either board may use, in its own units. README shows the wide board 800 px wide (half its
+// 1600) and the phone board about 358 px wide (0.45 of its 800), and no word may end up under 12 px on screen
+// (CH 12-11: "no one should have to squint"). tests/siege.js checks every <text> against this.
+const MIN_TEXT = { wide: 24, phone: 27 };
+const SHOWN = { wide: 800 / 1600, phone: 358 / 800 };
+
 function board(s, attacks, wide) {
   const W = wide ? 1600 : 800;
+  const min = wide ? MIN_TEXT.wide : MIN_TEXT.phone;
+  const text = (x, y, str, size, fill, extra) => baseText(x, y, str, Math.max(size, min), fill, extra);
   const feed = attacks.slice(-6).reverse();
   const parts = [];
   let y;
   if (wide) {
-    parts.push(sun(1290, 215, 120, s.days));
+    parts.push(sun(1320, 215, 120, s.days, undefined, min));
     parts.push(text(80, 120, "CAN YOUR AI BREAK", 64, C.mint, 'font-weight="bold"'));
     parts.push(text(80, 196, "PAST FOREVER?", 64, C.mint, 'font-weight="bold"'));
     parts.push(text(80, 250, "Throw it one loop, from your AI or from you. A robot runs it,", 22, C.white));
@@ -138,7 +148,7 @@ function board(s, attacks, wide) {
   } else {
     parts.push(text(40, 80, "CAN YOUR AI BREAK", 46, C.mint, 'font-weight="bold"'));
     parts.push(text(40, 136, "PAST FOREVER?", 46, C.mint, 'font-weight="bold"'));
-    parts.push(sun(400, 330, 120, s.days));
+    parts.push(sun(400, 330, 120, s.days, undefined, min));
     parts.push(`<rect x="40" y="510" width="720" height="60" rx="10" fill="none" stroke="${C.mag}" stroke-width="3"/>`);
     parts.push(text(400, 549, "> SEND YOUR AI IN", 24, C.mag, 'text-anchor="middle" font-weight="bold"'));
     y = 650;
@@ -146,40 +156,46 @@ function board(s, attacks, wide) {
   // every count says what it counts, so "0 people" next to the Hall of Fame's breakers can't read as a made-up number
   const stats = [
     [num(s.attacks), "loops thrown here", `${num(s.house)} by the house`],
-    [num(s.attackers), s.attackers === 1 ? "person attacked here" : "people attacked here", "not counting the house"],
-    [num(s.looks), "flagged for a look", "the two checkers disagree"],
-    [num(s.breakers), "breaks on record", "Hall of Fame, all time"],
+    [num(s.attackers), s.attackers === 1 ? "person attacked here" : "people attacked here", wide ? "not counting the house" : "besides the house"],
+    [num(s.looks), "flagged for a look", "the checkers disagree"],
+    [num(s.breakers), "breaks on record", wide ? "Hall of Fame, all time" : "in the Hall of Fame"],
   ];
   stats.forEach(([n, l, sub], i) => {
-    const x = wide ? 80 + i * 370 : 40 + (i % 2) * 380, yy = wide ? y : y + Math.floor(i / 2) * 124;
+    const x = wide ? 80 + i * 370 : 40 + (i % 2) * 390, yy = wide ? y : y + Math.floor(i / 2) * 150;
     parts.push(text(x, yy, n, wide ? 50 : 44, C.cyan, 'font-weight="bold"'));
-    parts.push(text(x, yy + 34, l, 20, C.white));
-    parts.push(text(x, yy + 60, sub, 17, C.dim));
+    parts.push(text(x, yy + 38, l, 20, C.white));
+    parts.push(text(x, yy + 72, sub, 17, C.dim));
   });
-  y += wide ? 116 : 258;
+  y += wide ? 130 : 300;
   // AI vs human, by hit rate
   const pct = (r) => (r * 100).toFixed(r && r < 0.1 ? 1 : 0) + "%";
   const L0 = wide ? 80 : 40;
   parts.push(`<line x1="${L0}" y1="${y}" x2="${W - L0}" y2="${y}" stroke="${C.line}" stroke-width="2"/>`);
   y += 40;
-  parts.push(text(L0, y, "AI VS HUMAN (hit rate: loops flagged ÷ loops thrown)", 22, C.mint, 'font-weight="bold"'));
-  y += 46;
-  const barW = wide ? 640 : 480;
+  if (wide) parts.push(text(L0, y, "AI VS HUMAN (hit rate: loops flagged ÷ loops thrown)", 22, C.mint, 'font-weight="bold"'));
+  else {
+    parts.push(text(L0, y, "AI VS HUMAN", 22, C.mint, 'font-weight="bold"'));
+    parts.push(text(L0, y + 36, "hit rate: loops flagged ÷ loops thrown", 19, C.dim));
+    y += 36;
+  }
+  y += 50;
+  const barW = wide ? 640 : 470;
   const rows = [["AI, bare hands", s.vs.bare, C.cyan], ["AI, with tools", s.vs.tools, C.cyan], ["AI, didn't say", s.vs.unsaid, C.dim], ["by hand", s.vs.human, C.white]];
   rows.forEach(([label, v, col]) => {
     parts.push(text(L0, y, label, 22, col, 'font-weight="bold"'));
-    const bx = L0 + (wide ? 240 : 200);
+    const bx = L0 + (wide ? 240 : 250);
     parts.push(`<rect x="${bx}" y="${y - 18}" width="${barW}" height="20" fill="none" stroke="${C.line}" stroke-width="2"/>`);
     if (v.flagged) parts.push(`<rect x="${bx}" y="${y - 18}" width="${Math.max(4, Math.round(barW * v.rate))}" height="20" fill="${C.mag}"/>`);
     const t = v.loops ? `${pct(v.rate)}  (${num(v.flagged)} of ${num(v.loops)})` : "no loops yet";
     if (wide) parts.push(text(bx + barW + 30, y, t, 22, v.flagged ? C.mag : C.dim));
-    else parts.push(text(L0, y + 30, t, 19, v.flagged ? C.mag : C.dim));
-    y += wide ? 46 : 70;
+    else parts.push(text(L0, y + 36, t, 19, v.flagged ? C.mag : C.dim));
+    y += wide ? 50 : 84;
   });
   // the key sits right under the bars it explains
-  parts.push(text(L0, y - 6, wide ? "Bare hands: the AI only read and reasoned. With tools: it ran code to find the loop. Both are the attacker's word."
-    : "Bare hands: only read and reasoned. Tools: ran code.", 18, C.dim));
-  y += 30;
+  const key = wide ? ["Bare hands: the AI only read and reasoned. With tools: it ran code to find the loop.",
+    "Both are the attacker's word."] : ["Bare hands: only read and reasoned.", "Tools: ran code."];
+  key.forEach((k, i) => parts.push(text(L0, y - 6 + i * 34, k, 18, C.dim)));
+  y += 64;
   const L = wide ? 80 : 40;
   parts.push(`<line x1="${L}" y1="${y}" x2="${W - L}" y2="${y}" stroke="${C.line}" stroke-width="2"/>`);
   y += 40;
@@ -187,28 +203,28 @@ function board(s, attacks, wide) {
   y += 40;
   const ais = s.ais.slice(0, 6);
   if (wide) {
-    ["AI", "how we know", "hit rate", "loops", "flagged", "best hit"].forEach((h, i) => parts.push(text([80, 480, 780, 920, 1030, 1150][i], y, h.toUpperCase(), 16, C.dim, 'font-weight="bold"')));
+    ["AI", "how we know", "hit rate", "loops", "flagged", "best hit"].forEach((h, i) => parts.push(text([80, 480, 830, 960, 1060, 1180][i], y, h.toUpperCase(), 16, C.dim, 'font-weight="bold"')));
     y += 46;
   }
   if (!ais.length) { parts.push(text(L, y, "No loops yet. Send yours.", 22, C.dim)); y += 44; }
   ais.forEach((a, i) => {
-    const best = a.best ? cut(firstLine(a.best.src).replace(/^forever:\s*/, ""), 18) + " → " + (MARK[a.best.verdict] || ["?"])[0].toLowerCase()
+    const best = a.best ? cut(firstLine(a.best.src).replace(/^forever:\s*/, ""), 14) + " → " + (MARK[a.best.verdict] || ["?"])[0].toLowerCase()
       : a.held === a.loops ? "everything held" : "nothing flagged";
     const hot = a.flagged ? C.mag : C.mint;
     if (wide) {
       parts.push(text(80, y, String(i + 1), 22, C.dim));
       parts.push(text(115, y, cut(a.ai, 22), 24, C.cyan, 'font-weight="bold"'));
       parts.push(text(480, y, known(a), 18, a.house ? C.mint : C.dim));
-      parts.push(text(780, y, pct(a.rate), 24, a.flagged ? C.mag : C.white));
-      parts.push(text(920, y, num(a.loops), 24, C.white));
-      parts.push(text(1030, y, num(a.flagged), 24, a.flagged ? C.mag : C.white));
-      parts.push(text(1150, y, best, 17, hot));
+      parts.push(text(830, y, pct(a.rate), 24, a.flagged ? C.mag : C.white));
+      parts.push(text(960, y, num(a.loops), 24, C.white));
+      parts.push(text(1060, y, num(a.flagged), 24, a.flagged ? C.mag : C.white));
+      parts.push(text(1180, y, best, 17, hot));
       y += 50;
     } else {
       parts.push(text(40, y, `${i + 1}. ${cut(a.ai, 22)}`, 22, C.cyan, 'font-weight="bold"'));
-      parts.push(text(760, y, `${pct(a.rate)} · ${a.flagged} of ${num(a.loops)} flagged`, 19, a.flagged ? C.mag : C.dim, 'text-anchor="end"'));
-      parts.push(text(40, y + 30, known(a) + " · " + best, 18, C.dim));
-      y += 74;
+      parts.push(text(40, y + 36, `${pct(a.rate)} · ${a.flagged} of ${num(a.loops)} flagged`, 19, a.flagged ? C.mag : C.dim));
+      parts.push(text(40, y + 72, cut(known(a) + " · " + best, 44), 18, C.dim));
+      y += 118;
     }
   });
   y += 10;
@@ -229,8 +245,8 @@ function board(s, attacks, wide) {
     } else {
       parts.push(text(40, y, cut(r.ai && r.ai !== DICE ? r.ai : who(r.who), 22), 22, C.cyan));
       parts.push(text(760, y, mark, 22, col, 'text-anchor="end" font-weight="bold"'));
-      parts.push(text(40, y + 30, cut(firstLine(r.src).replace(/^forever:\s*/, "") + "  →  " + r.engine, 52), 19, C.dim));
-      y += 74;
+      parts.push(text(40, y + 36, cut(firstLine(r.src).replace(/^forever:\s*/, "") + " → " + r.engine, 44), 19, C.dim));
+      y += 84;
     }
   }
   y += 10;
@@ -242,13 +258,16 @@ function board(s, attacks, wide) {
   if (!top.length) { parts.push(text(L, y, "Nobody yet.", 22, C.dim)); y += 42; }
   top.forEach((p, i) => {
     const t = `${i + 1}. ${cut("@" + p.who, 18)}`, sub = `${p.attacks} attack${p.attacks === 1 ? "" : "s"}${p.looks ? `, ${p.looks} flagged` : ""}`;
-    if (wide) { parts.push(text(80 + i * 480, y, t, 22, C.cyan)); parts.push(text(80 + i * 480, y + 30, sub, 19, C.dim)); }
-    else { parts.push(text(40, y, t, 22, C.cyan)); parts.push(text(760, y, sub, 19, C.dim, 'text-anchor="end"')); y += 40; }
+    if (wide) { parts.push(text(80 + i * 480, y, t, 22, C.cyan)); parts.push(text(80 + i * 480, y + 34, sub, 19, C.dim)); }
+    else { parts.push(text(40, y, t, 22, C.cyan)); parts.push(text(80, y + 34, sub, 19, C.dim)); y += 80; }  // totals on their own line
   });
   y += wide ? 90 : 20;
-  parts.push(text(L, y, wide ? "✓ run by the house: we ran that model ourselves. Named by an attacker: their word, not checked. No AI decides a verdict." : "No AI decides a verdict.", 19, C.dim));
-  parts.push(text(L, y + 30, wide ? `Every night the house throws random loops too (${num(s.dice)} so far), and a person confirms every break.` : `The house attacks it nightly: ${num(s.house)} loops so far.`, 19, C.dim));
-  const H = y + 70;
+  const foot = wide ? ["✓ run by the house: we ran that model ourselves. Named by an attacker: their word, not checked.",
+    `Every night the house throws random loops too (${num(s.dice)} so far),`, "and a person confirms every break. No AI decides a verdict."]
+    : ["No AI decides a verdict.", `The house attacks nightly: ${num(s.house)} loops`, "so far."];
+  if (!wide) foot.splice(1, 2, `The house attacks nightly: ${num(s.house)} so far.`);
+  foot.forEach((f, i) => parts.push(text(L, y + i * 34, f, 19, C.dim)));
+  const H = y + foot.length * 34 + 40;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT}">` +
     `<rect width="${W}" height="${H}" fill="${C.bg}"/>${grid(W, H, 40)}${parts.join("")}</svg>\n`;
 }
@@ -277,7 +296,7 @@ function paint(dir, sign) {
   return s;
 }
 
-module.exports = { summarize, board, card, paint, esc, cut, num, text, grid, sun, C, FONT };
+module.exports = { MIN_TEXT, SHOWN, summarize, board, card, paint, esc, cut, num, text, grid, sun, C, FONT };
 if (require.main === module) {
   const dir = process.argv[2];
   let sign = {};
