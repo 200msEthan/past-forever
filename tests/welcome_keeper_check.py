@@ -168,7 +168,8 @@ def test_the_first_report_makes_its_label_then_the_issue():
         wk.report("x/y", ["Discussion 1: https://x.io/gone (it answers 404)"], dry=False)
     paths = [a[0] for a, _ in calls]
     assert paths == ["repos/x/y/labels", "repos/x/y/issues"]          # label first; "already there" is fine
-    assert calls[1][1]["labels"] == ["welcome-keeper"] and calls[1][1]["assignees"] == ["x"]
+    assert calls[1][1]["labels"] == ["welcome-keeper"] and "assignees" not in calls[1][1]  # robots fix it, no ping
+    assert calls[1][1]["title"] == wk.REPORT_TITLE and "stale link" not in wk.REPORT_TITLE
     calls.clear()
     with _Swap(gh=fake_gh, pages=lambda path, limit=10: []):
         wk.report("x/y", [], dry=False, unsure=True)
@@ -240,6 +241,16 @@ def test_a_refused_edit_still_files_the_report_and_fails_the_run():
         wk.CONFIG = real_cfg
         for n, v in saved.items():
             setattr(wk, n, v)
+
+
+def test_githubs_reason_comes_out_as_one_short_line():
+    out = '{"data":{"updateDiscussion":null},"errors":[{"type":"FORBIDDEN","message":"Resource not accessible by integration"}]}'
+    e = wk.subprocess.CalledProcessError(1, ["gh"], output=out, stderr="gh: Resource not accessible by integration")
+    assert wk.github_said(e) == "Resource not accessible by integration"
+    e = wk.subprocess.CalledProcessError(1, ["gh"], output="", stderr="gh: Server Error\n(HTTP 502)")
+    assert wk.github_said(e) == "gh: Server Error (HTTP 502)"
+    e = wk.subprocess.CalledProcessError(1, ["gh"], output='{"errors":[{"message":"Permission denied\\nAsk an admin"}]}')
+    assert wk.github_said(e) == "Permission denied Ask an admin"
 
 
 def test_links_finds_markdown_and_bare_urls_once():
