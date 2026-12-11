@@ -58,9 +58,10 @@ def test_only_fresh_merges_are_thanked():
     posts = run_sweep("1\tamy\tUser\tclosed\t2026-12-02T01:00:00Z" + t   # merged yesterday: thanked
                       + "2\tben\tUser\tclosed\t2026-11-10T01:00:00Z" + t)  # merged weeks ago, just commented on
     assert len(posts) == 1, posts
-    assert "issues/1/comments" in posts[0] and "Thanks @amy, clean work." in posts[0]
-    # CH 12-10 (trawl #145): dry and specific, and the title's "(#9)" is dropped so the issue isn't named twice
-    assert "**A thing** made it in. It's in [README.md](T/blob/main/README.md) now." in posts[0] and "(#9)" not in posts[0]
+    assert "issues/1/comments" in posts[0] and "Merged, your first one. Clean work. Thanks @amy." in posts[0]
+    # CH 12-11 (connabyss PR 88): the title is never spliced into our sentence; with no description, the main file
+    assert "It changes `README.md`.\n\nIt's in [README.md](T/blob/main/README.md) now." in posts[0]
+    assert "A thing" not in posts[0] and "made it in" not in posts[0] and "(#9)" not in posts[0]
     assert "connabyss.github.io/room/" in posts[0]  # a first merge links the gene it earned
 
 
@@ -91,10 +92,34 @@ def test_our_own_pull_requests_do_not_wake_the_sweep():
     assert not any(k.startswith("branches:") for k in keys)  # an allow-list would drop forks' pull requests
 
 
+def quote(body, files=""):
+    """Run the workflow's own "what changed" snippet on a PR description."""
+    snip = FLOW.split('FILES="$files" python3 -c \'\n', 1)[1].split("\n          ' 2>/dev/null", 1)[0]
+    # PYTHONIOENCODING: Windows prints with cp1252 otherwise, and the zero-width space after @ breaks it
+    env = dict(os.environ, BODY=body, FILES=files, PYTHONIOENCODING="utf-8")
+    return subprocess.run([sys.executable, "-c", textwrap.dedent(snip)], env=env, check=True,
+                          capture_output=True, text=True, encoding="utf-8").stdout.strip()
+
+
+def test_the_thank_you_quotes_their_first_real_sentence():
+    # CH 12-11 (connabyss PR 88): their words, quoted, never the title spliced into our sentence
+    assert quote("## What this changes\n\nFixes #52.\n\nAdds lcm. Also gcd.\n") == "> Adds lcm."
+    assert quote("- [x] Tests pass.\n\nThe real change is here.\n") == "> The real change is here."  # not a checklist
+    assert quote("Handle EOF.\n") == "> Handle EOF."  # a short sentence counts
+    assert quote("Summary\n\nIt does a thing.\n") == "> It does a thing."  # a lone heading word doesn't
+    assert quote("Fixes the crash reported in #12.\n") == "> Fixes the crash reported in #12."
+    assert quote("Closes #3 and #4.\n\nAdds a word.\n") == "> Adds a word."
+    assert quote("", "tests/test_x.py\ndocs/User Guide.md\n") == "It changes `User Guide.md`."
+    assert quote("Thanks @bob for this one.\n") == "> Thanks @​bob for this one."
+    assert quote("#123 now handles empty input.\n") == "> #123 now handles empty input."  # not a heading
+    assert quote("```\npython tool.py --check\n```\n\nIt checks the tool.\n") == "> It checks the tool."  # not code
+
+
 if __name__ == "__main__":
     test_first_issue_hello_asks_once()
     test_only_fresh_merges_are_thanked()
     test_a_coderabbit_review_skips_the_first_pr_hello()
     test_the_hello_promises_no_reply_it_cannot_keep()
     test_our_own_pull_requests_do_not_wake_the_sweep()
+    test_the_thank_you_quotes_their_first_real_sentence()
     print("welcome check: ok")
