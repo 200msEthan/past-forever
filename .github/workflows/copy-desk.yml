@@ -22,7 +22,7 @@ jobs:
   desk:
     # checked here too, so the switch works even if the shared copy ever ignores it
     if: vars.COPY_DESK_OFF != 'true'
-    uses: connabyss/bite/.github/workflows/copy-desk.yml@main
+    uses: connabyss/bite/.github/workflows/copy-desk.yml@0df30e59f25bbca260893a49b23fdb19cc3ab49c  # main on 12-11; the script itself is always read from bite main
     permissions:
       contents: write       # the ledger on the copy-desk branch
       issues: write         # fix issue text and comments, keep the note
